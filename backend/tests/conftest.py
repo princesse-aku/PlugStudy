@@ -54,10 +54,12 @@ class FakeAI:
         self.questions_per_notion = 3  # comme la consigne réelle : 3 questions par notion
         self.calls: list[tuple[str, str]] = []
         self.prompts: list[str] = []  # les consignes système complètes, pour vérifier la langue demandée
+        self.users: list[str] = []  # les messages envoyés à l'IA (le contenu donné pour chaque tâche)
 
     def complete_json(self, *, role: str, system: str, user: str, max_tokens: int = 2000) -> dict[str, Any]:
         self.calls.append((role, system[:30]))
         self.prompts.append(system)
+        self.users.append(user)
         if self.fail:
             raise AIError("panne")
         if system.startswith("Tu résumes") or system.startswith("Tu fusionnes"):

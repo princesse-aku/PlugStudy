@@ -99,6 +99,20 @@ function Seance() {
           <p className="text-base leading-relaxed text-pale2">{notion.simple}</p>
         </section>
 
+        {notion.points && notion.points.length > 0 ? (
+          <section aria-labelledby="points" className="flex flex-col gap-2.5 rounded-2xl border border-line bg-card p-4">
+            <h3 id="points" className="text-[13px] font-bold uppercase tracking-[0.08em] text-muted">
+              {t("Points à retenir")}
+            </h3>
+            <ul className="flex list-disc flex-col gap-1.5 pl-5 text-base leading-relaxed">
+              {notion.points.map((point) => (
+                <li key={point}>{point}</li>
+              ))}
+            </ul>
+            <p className="text-[13px] leading-snug text-muted">{t("Le quiz de cette notion porte sur ce que tu viens de lire.")}</p>
+          </section>
+        ) : null}
+
         <div className="flex items-center justify-between gap-2">
           {features.assistant ? (
             <Link

@@ -23,7 +23,6 @@ from app.analysis import (
     find_page,
     frequency_scores,
     normalize,
-    page_text,
     position_score,
     significant_words,
     source_label,
@@ -104,6 +103,17 @@ class RawNotion(BaseModel):
     # Le même nom, tel qu'écrit dans le cours : sert à compter la fréquence et à repérer la position, même si le titre
     # est dans une autre langue (cours en français, étudiant en anglais).
     term: str | None = Field(default=None, max_length=90)
+    # Les points à retenir : tout ce que l'étudiant doit savoir sur la notion. Le quiz de la notion ne pose QUE des questions
+    # dont la réponse est dans l'extrait, l'explication ou ces points, donc dans ce que la séance lui a montré.
+    points: list[str] = Field(default_factory=list)
+
+    @field_validator("points", mode="before")
+    @classmethod
+    def _points(cls, value: Any) -> Any:
+        if not isinstance(value, list):
+            return []
+        cleaned = [item.strip()[:300] for item in value if isinstance(item, str) and len(item.strip()) >= 8]
+        return cleaned[:7]
 
     @property
     def key_term(self) -> str:
@@ -130,7 +140,10 @@ def notion_system(language: str = "fr") -> str:
         + " Le texte est découpé en pages, chacune précédée de son numéro entre crochets. "
         'Format : {"notions": [{"title": "nom court de la notion", "term": "le même nom, tel qu\'écrit dans le cours", '
         '"quote": "extrait COPIÉ MOT POUR MOT du cours, dans la langue du cours (1 à 2 phrases)", '
-        '"simple": "explication très simple avec un exemple de la vie courante", "importance": 0.0 à 1.0}]}. '
+        '"simple": "explication très simple avec un exemple de la vie courante", '
+        '"points": ["4 à 6 points à retenir"], "importance": 0.0 à 1.0}]}. '
+        "points : des phrases courtes, tirées du cours, qui couvrent TOUT ce qu'un étudiant doit savoir sur la notion pour "
+        "réussir un quiz : la définition, les éléments ou étapes clés, un exemple, la confusion fréquente. "
         "importance : 1 = indispensable pour réussir l'examen, 0 = secondaire. 3 à 6 notions par texte, sans doublon."
     )
 
@@ -141,7 +154,7 @@ NOTION_SYSTEM = notion_system("fr")
 def extract_raw_notions(ai: AIClient, doc: Document, settings: Settings, language: str = "fr") -> list[RawNotion]:
     found: dict[str, RawNotion] = {}
     parts = windows(doc, settings.window_chars, settings.max_windows)
-    answers = _map(lambda part: ai.complete_json(role="strong", system=notion_system(language), user=_wrap(part), max_tokens=2500), parts)
+    answers = _map(lambda part: ai.complete_json(role="strong", system=notion_system(language), user=_wrap(part), max_tokens=4000), parts)
     for answer in answers:
         items = answer.get("notions")
         if not isinstance(items, list):
@@ -196,6 +209,7 @@ def build_notions(
                     "title": notion.title,
                     "excerpt": notion.quote,
                     "simple": notion.simple,
+                    "points": notion.points,
                     "source": source_label(course_name, doc, infos, page, language),
                     "importance": round(notion.importance, 3),
                     "frequency": f,
@@ -235,8 +249,9 @@ def question_system(language: str = "fr") -> str:
     return (
         "Tu écris des questions à choix multiples (4 choix, une seule bonne réponse) pour tester la compréhension "
         "d'un étudiant. " + safety(language) + f" Pour chaque notion donnée, écris {QUESTIONS_PER_NOTION} questions "
-        "DIFFÉRENTES, fondées sur l'extrait fourni : elles testent des aspects différents de la notion (définition, "
-        "exemple, confusion fréquente). Ne parle que de la notion concernée. "
+        "DIFFÉRENTES, fondées UNIQUEMENT sur la fiche de la notion (ce que l'étudiant vient de lire) : la bonne réponse "
+        "doit s'y trouver, sans connaissance extérieure ni détail absent de la fiche. Elles testent des aspects différents "
+        "de la fiche (définition, éléments clés, exemple, confusion fréquente). Ne parle que de la notion concernée. "
         'Format : {"questions": [{"notion": "identifiant de la notion", "text": "question", '
         '"choices": ["...", "...", "...", "..."], "correct": 0 à 3, '
         '"explanation": "pourquoi la bonne réponse est juste et quelle confusion mène aux autres choix, sans citer de lettre"}]}. '
@@ -247,13 +262,19 @@ def question_system(language: str = "fr") -> str:
 QUESTION_SYSTEM = question_system("fr")
 
 
+def notion_sheet(data: dict[str, Any]) -> str:
+    """La fiche d'une notion, telle que l'étudiant la lit en séance : extrait, explication simple, points à retenir."""
+    lines = [str(data.get("excerpt", "")).strip(), str(data.get("simple", "")).strip()]
+    lines += [f"- {point}" for point in data.get("points", []) or []]
+    return "\n".join(line for line in lines if line)
+
+
 def _questions_for_batch(
     ai: AIClient, batch: list[BuiltNotion], doc: Document, language: str
 ) -> list[tuple[str, dict[str, Any]]]:
     blocks = []
     for notion in batch:
-        context = page_text(doc, notion.page)[:1500]
-        blocks.append(f"Notion {notion.id} : {notion.data['title']}\nExtrait : {notion.data['excerpt']}\nContexte : {context}")
+        blocks.append(f"Notion {notion.id} : {notion.data['title']}\nFiche de la notion :\n{notion_sheet(notion.data)}")
     answer = ai.complete_json(role="strong", system=question_system(language), user=_wrap("\n\n".join(blocks)), max_tokens=3500)
     items = answer.get("questions")
     if not isinstance(items, list):
@@ -384,7 +405,7 @@ def grade_system(language: str = "fr") -> str:
 
 def grade_written_answer(ai: AIClient, notion: dict[str, Any], answer: str, language: str = "fr") -> dict[str, Any]:
     """Corrige une réponse écrite d'après le passage de la notion. Renvoie {"correct": bool, "feedback": str}."""
-    passage = f"{notion.get('title', '')}\n{notion.get('excerpt', '')}\n{notion.get('simple', '')}".strip()
+    passage = f"{notion.get('title', '')}\n{notion_sheet(notion)}".strip()
     user = f"<cours>\n{passage}\n</cours>\n\n<reponse>\n{answer.strip()[:1200]}\n</reponse>"
     reply = ai.complete_json(role="fast", system=grade_system(language), user=user, max_tokens=400)
     correct = reply.get("correct")

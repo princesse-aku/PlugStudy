@@ -71,6 +71,8 @@ export interface Notion {
   excerpt: string;
   /** Explication simple (« En termes simples »). */
   simple: string;
+  /** Points à retenir : tout ce que le quiz de la notion peut demander. Absents des cours préparés avant cette fonction. */
+  points?: string[];
   /** Source affichée, par exemple « Algorithmique, chap. 2, p. 14 ». */
   source: string;
   /** Importance jugée par l'IA (I), fréquence dans le cours (F), position (P) : chacune entre 0 et 1. */

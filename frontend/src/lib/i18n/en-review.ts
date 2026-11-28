@@ -45,6 +45,8 @@ export const EN_REVIEW: Record<string, string> = {
   "Le quiz de ce cours n’est pas encore prêt.": "The quiz for this course isn’t ready yet.",
   "Impossible d’enregistrer ton résultat. Vérifie ta connexion et réessaie.": "Couldn’t save your result. Check your connection and try again.",
   "Question {n} sur {total}": "Question {n} of {total}",
+  "Points à retenir": "Key points",
+  "Le quiz de cette notion porte sur ce que tu viens de lire.": "This notion’s quiz covers what you’ve just read.",
   "Avancement du quiz": "Quiz progress",
   "Ta réponse": "Your answer",
   "Bonne réponse": "Correct answer",

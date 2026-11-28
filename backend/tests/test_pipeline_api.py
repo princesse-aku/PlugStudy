@@ -592,3 +592,34 @@ class TestReponsesEcritesEtReformulation:
     def test_reformulation_refuse_des_questions_inconnues(self, client, store):
         self.seed(store)
         assert client.post(f"/courses/{COURSE_ID}/rephrase", json={"questionIds": ["nope"]}).status_code == 404
+
+
+class TestFicheDeLaNotion:
+    """Le quiz d'une notion ne pose que des questions dont la réponse est dans ce que la séance montre (extrait, explication, points)."""
+
+    POINTS = ["Le premier point à retenir sur la complexité.", "Le second point à retenir sur la complexité."]
+
+    def built(self, settings, ai):
+        doc = extract_document("c.txt", COURSE_TEXT.encode())
+        raw = extract_raw_notions(ai, doc, settings)
+        return doc, build_notions(raw, doc, page_infos(doc), "Algorithmique", settings)
+
+    def test_les_points_a_retenir_sont_gardes_avec_la_notion(self, settings):
+        ai = FakeAI(notions=[{**NOTIONS[0], "points": self.POINTS}])
+        _, built = self.built(settings, ai)
+        assert built[0].data["points"] == self.POINTS
+
+    def test_des_points_absents_ou_mal_formes_ne_font_pas_perdre_la_notion(self, settings):
+        for bad in (None, "texte", [1, 2], ["", "court"]):
+            _, built = self.built(settings, FakeAI(notions=[{**NOTIONS[0], "points": bad}]))
+            assert built[0].data["points"] == []
+
+    def test_les_questions_sont_ecrites_a_partir_de_la_fiche_seulement(self, settings):
+        ai = FakeAI(notions=[{**NOTIONS[0], "points": self.POINTS}])
+        doc, built = self.built(settings, ai)
+        generate_questions(ai, built, doc, settings)
+        prompt = ai.users[-1]
+        assert all(point in prompt for point in self.POINTS)
+        assert NOTIONS[0]["simple"] in prompt
+        assert "CHAPITRE 2 BOUCLES" not in prompt  # plus de page entière du cours en contexte
+        assert any("UNIQUEMENT sur la fiche" in system for system in ai.prompts)

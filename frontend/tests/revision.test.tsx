@@ -269,6 +269,25 @@ describe("Séance de révision (écran 19)", () => {
     expect(read(`plugstudy:demo:col:users/${UID}/sessions`)[0]).toMatchObject({ courseId: "c1", minutes: 1 });
   });
 
+  it("montre les points à retenir de la notion quand le cours en a, et rien sinon", async () => {
+    seed();
+    write(
+      `plugstudy:demo:col:users/${UID}/courses/c1/notions`,
+      notions.map((n) => (n.id === "complexite" ? { ...n, points: ["Elle mesure le temps selon la taille des données.", "On l’écrit avec la notation O."] } : n))
+    );
+    wrap(<SeancePage />);
+    expect(await screen.findByText("Points à retenir")).toBeTruthy();
+    expect(screen.getByText("On l’écrit avec la notation O.")).toBeTruthy();
+    expect(screen.getByText("Le quiz de cette notion porte sur ce que tu viens de lire.")).toBeTruthy();
+  });
+
+  it("n'affiche pas de bloc « Points à retenir » pour un cours préparé avant cette fonction", async () => {
+    seed();
+    wrap(<SeancePage />);
+    await screen.findByText("En termes simples");
+    expect(screen.queryByText("Points à retenir")).toBeNull();
+  });
+
   it("permet de signaler une erreur", async () => {
     seed();
     const user = userEvent.setup();
