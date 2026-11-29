@@ -7,6 +7,7 @@ import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/Button";
 import { Field, Segmented, Select, TextInput, describedBy } from "@/components/Field";
 import { LogoutIcon } from "@/components/Icons";
+import { ThemeChoice } from "@/components/ThemeChoice";
 import { useAuth } from "@/lib/auth-context";
 import { useI18n } from "@/lib/i18n";
 import { features } from "@/lib/features";
@@ -180,6 +181,8 @@ export default function ProfilPage() {
       </div>
 
       {profile ? <ProfilForm profile={profile} /> : null}
+
+      <ThemeChoice />
 
       <div className="flex flex-col gap-1 px-5 pt-5">
         <button
