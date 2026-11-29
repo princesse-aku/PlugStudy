@@ -69,7 +69,7 @@ export default function AdminConnexionPage() {
             id="admin-email"
             type="email"
             autoComplete="email"
-            placeholder="prenom@plugstudy.app"
+            placeholder="Ton adresse e-mail"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             aria-describedby={errorId}
