@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import re
+import threading
 from typing import Any, Literal, Protocol
 
 from app.config import Settings
@@ -20,6 +21,8 @@ class AIError(Exception):
 
 
 class AIClient(Protocol):
+    def last_usage(self) -> tuple[str, int, int] | None: ...
+
     def complete_json(self, *, role: Role, system: str, user: str, max_tokens: int = 2000) -> dict[str, Any]: ...
 
     def embed(self, texts: list[str]) -> list[list[float]]: ...
@@ -44,6 +47,7 @@ class RodiumClient:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
         self._client: Any = None
+        self._local = threading.local()  # la consommation du dernier appel, propre à chaque fil d'exécution
 
     def _api(self) -> Any:
         if self._client is None:
@@ -59,14 +63,27 @@ class RodiumClient:
             )
         return self._client
 
+    def last_usage(self) -> tuple[str, int, int] | None:
+        """(modèle, jetons en entrée, jetons en sortie) du dernier appel fait par ce fil, ou None."""
+        return getattr(self._local, "usage", None)
+
+    def _remember_usage(self, model: str, response: Any) -> None:
+        usage = getattr(response, "usage", None)
+        tokens_in = getattr(usage, "prompt_tokens", None)
+        tokens_out = getattr(usage, "completion_tokens", None)
+        if isinstance(tokens_in, int) and isinstance(tokens_out, int):
+            self._local.usage = (model, tokens_in, tokens_out)
+
     def _create(self, params: dict[str, Any], json_mode: bool) -> Any:
         extra = {"response_format": {"type": "json_object"}} if json_mode else {}
         response = self._api().chat.completions.create(**params, **extra)
+        self._remember_usage(str(params.get("model", "")), response)
         if not getattr(response, "choices", None):
             raise AIError("Réponse de l'IA vide.")
         return response
 
     def complete_json(self, *, role: Role, system: str, user: str, max_tokens: int = 2000) -> dict[str, Any]:
+        self._local.usage = None
         model = self._settings.rodium_model_strong if role == "strong" else self._settings.rodium_model_fast
         params: dict[str, Any] = {
             "model": model,
@@ -94,11 +111,16 @@ class RodiumClient:
         return parse_json(choice.message.content or "")
 
     def embed(self, texts: list[str]) -> list[list[float]]:
+        self._local.usage = None
         vectors: list[list[float]] = []
         for start in range(0, len(texts), 64):
             batch = texts[start : start + 64]
             try:
                 response = self._api().embeddings.create(model=self._settings.rodium_model_embedding, input=batch)
+                usage = getattr(response, "usage", None)
+                tokens = getattr(usage, "total_tokens", None) or getattr(usage, "prompt_tokens", None)
+                if isinstance(tokens, int):
+                    self._local.usage = (self._settings.rodium_model_embedding, tokens, 0)
             except AIError:
                 raise
             except Exception as error:

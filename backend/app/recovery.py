@@ -13,6 +13,7 @@ import time
 
 from app.pipeline import ERROR_FAILED
 from app.store import Store
+from app.uploadlog import ERROR, record_upload
 
 log = logging.getLogger("plugstudy.recovery")
 
@@ -26,6 +27,7 @@ def recover_stalled_courses(store: Store, booted_at: float) -> int:
         if isinstance(started, (int, float)) and started >= booted_at:
             continue
         store.set(path, {"status": "error", "errorReason": ERROR_FAILED}, merge=True)
+        record_upload(store, path[1], path[3], status=ERROR, errorReason=ERROR_FAILED)
         recovered += 1
     if recovered:
         log.warning("%d cours interrompus par un redémarrage ont été marqués en échec", recovered)

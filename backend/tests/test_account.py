@@ -23,12 +23,17 @@ class TestSuppressionDuCompte:
         store.set(("users", UID, "attempts", "t1"), {"score": 3})
         store.set(("users", "autre"), {"niveau": "Master"})
         store.set(course_path("autre", "c9"), {"name": "Intact"})
+        store.set(("uploadLogs", f"{UID}_c1"), {"uid": UID, "format": "pdf"})  # suivi de l'administration
+        store.set(("aiUsageLogs", "a1"), {"uid": UID, "tokensIn": 5})
+        store.set(("uploadLogs", "autre_c9"), {"uid": "autre", "format": "pdf"})
 
         reply = _client(store).delete("/account")
 
         assert reply.status_code == 204
         assert not [path for path in store.docs if path[:2] == ("users", UID)]
         assert store.deleted_users == [UID]
+        assert store.get(("uploadLogs", f"{UID}_c1")) is None and store.get(("aiUsageLogs", "a1")) is None  # son suivi disparaît aussi
+        assert store.get(("uploadLogs", "autre_c9")) is not None  # celui des autres reste
         assert store.get(course_path("autre", "c9")) == {"name": "Intact"}
         assert store.get(("users", "autre")) == {"niveau": "Master"}
 

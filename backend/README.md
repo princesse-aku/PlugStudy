@@ -84,3 +84,16 @@ si le service s'arrête. Puis, dans Vercel, `NEXT_PUBLIC_API_URL` = l'adresse du
 - Le traitement tourne dans le même processus que l'API (tâche d'arrière-plan). Si des étudiants nombreux envoient des
   cours en même temps, passer à une file de tâches (Redis ou Cloud Tasks).
 - Un cours créé dont le fichier n'a pas pu être envoyé est marqué `error` / `upload` : l'étudiant peut en ajouter un nouveau.
+
+## Administration
+
+Les écrans d'administration (adresse `/admin` du frontend) lisent `GET /admin/...` : `me`, `overview`, `users`, `users/{uid}`, `uploads`, `rodi` et leurs exports `users.csv`, `uploads.csv`, `rodi.csv`. Ces routes répondent 401 sans connexion et 403 à un compte qui n'est pas administrateur : le rôle se donne par l'adresse e-mail (confirmée) dans `ADMIN_EMAILS`, jamais depuis l'application.
+
+**Confidentialité** : l'administration ne voit ni le contenu ni le nom des fichiers, ni les noms de cours, ni les notions ou conversations. Elle lit les comptes, les profils, le nombre de cours et de quiz, et deux collections de suivi écrites par le backend (jamais lisibles par un étudiant, voir `firestore.rules`) :
+
+- `uploadLogs/{uid}_{courseId}` : étudiant, date, format, taille, nombre de pages, état de l'analyse (`processing`, `analysed`, `error`) et cause de l'erreur ;
+- `aiUsageLogs/{id}` : étudiant, date, activité (`extraction`, `summary_quiz`, `embeddings`, `assistant`), modèle, jetons et RODI débités. Ni le texte envoyé ni la réponse.
+
+**RODI** : `RODI_RATES` donne le tarif par million de jetons de chaque modèle ({"anthropic/claude-haiku-5-5":[entrée,sortie]}) ; les RODI sont calculés au moment de l'appel. Sans tarif, l'administration affiche des jetons. `RODI_BALANCE` (facultatif) donne le solde, à mettre à jour après chaque recharge.
+
+Les données sont lues en entier (comptes, profils, cours, quiz) et gardées 60 secondes : suffisant pour quelques milliers d'étudiants ; au-delà, prévoir des compteurs agrégés.

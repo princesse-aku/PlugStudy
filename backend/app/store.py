@@ -11,6 +11,9 @@ from typing import Any, Protocol
 
 Path = tuple[str, ...]
 
+# Documents de suivi de l'administration, rangés par étudiant (champ `uid`) : supprimés avec son compte.
+LOG_COLLECTIONS = ("uploadLogs", "aiUsageLogs")
+
 
 class Store(Protocol):
     def get(self, path: Path) -> dict[str, Any] | None: ...
@@ -25,6 +28,15 @@ class Store(Protocol):
 
     def delete_user(self, uid: str) -> None: ...
 
+    # --- Suivi pour l'administration (documents écrits par le backend seulement) ---
+    def add(self, collection: Path, data: dict[str, Any]) -> str: ...
+
+    def query_since(self, collection: Path, field: str, since: float) -> list[dict[str, Any]]: ...
+
+    def list_group(self, name: str) -> list[tuple[Path, dict[str, Any]]]: ...
+
+    def accounts(self) -> list[dict[str, Any]]: ...
+
 
 def course_path(uid: str, course_id: str, *rest: str) -> Path:
     return ("users", uid, "courses", course_id, *rest)
@@ -36,6 +48,8 @@ class MemoryStore:
     def __init__(self) -> None:
         self.docs: dict[Path, dict[str, Any]] = {}
         self.deleted_users: list[str] = []  # comptes supprimés (les tests le lisent)
+        self.accounts_data: list[dict[str, Any]] = []  # comptes de connexion (les tests les posent)
+        self._counter = 0
 
     def get(self, path: Path) -> dict[str, Any] | None:
         doc = self.docs.get(path)
@@ -65,9 +79,32 @@ class MemoryStore:
         ]
 
     def delete_user(self, uid: str) -> None:
-        for path in [path for path in self.docs if path[:2] == ("users", uid)]:
+        for path in [path for path in self.docs if path[:2] == ("users", uid) or (path[0] in LOG_COLLECTIONS and self.docs[path].get("uid") == uid)]:
             del self.docs[path]
         self.deleted_users.append(uid)
+
+    def add(self, collection: Path, data: dict[str, Any]) -> str:
+        self._counter += 1
+        doc_id = f"auto{self._counter:06d}"
+        self.set((*collection, doc_id), data)
+        return doc_id
+
+    def query_since(self, collection: Path, field: str, since: float) -> list[dict[str, Any]]:
+        found = []
+        for path, doc in self.docs.items():
+            if len(path) == len(collection) + 1 and path[: len(collection)] == collection and doc.get(field, 0) >= since:
+                found.append({**json.loads(json.dumps(doc)), "id": path[-1]})
+        return found
+
+    def list_group(self, name: str) -> list[tuple[Path, dict[str, Any]]]:
+        return [
+            (path, json.loads(json.dumps(doc)))
+            for path, doc in self.docs.items()
+            if len(path) >= 2 and path[-2] == name
+        ]
+
+    def accounts(self) -> list[dict[str, Any]]:
+        return [dict(account) for account in self.accounts_data]
 
 
 class FirestoreStore:
@@ -112,7 +149,63 @@ class FirestoreStore:
         from firebase_admin import auth
 
         self._client.recursive_delete(self._client.document(f"users/{uid}"))
+        for collection in LOG_COLLECTIONS:  # le suivi de l'administration disparaît avec le compte
+            for doc in self._client.collection(collection).where(filter=_field_filter("uid", "==", uid)).stream():
+                doc.reference.delete()
         try:
             auth.delete_user(uid)
         except auth.UserNotFoundError:
             pass  # déjà supprimé : le résultat voulu
+
+    def add(self, collection: Path, data: dict[str, Any]) -> str:
+        _, ref = self._client.collection("/".join(collection)).add(data)
+        return ref.id
+
+    def query_since(self, collection: Path, field: str, since: float) -> list[dict[str, Any]]:
+        query = self._client.collection("/".join(collection)).where(filter=_field_filter(field, ">=", since))
+        return [{**_plain(doc.to_dict() or {}), "id": doc.id} for doc in query.stream()]
+
+    def list_group(self, name: str) -> list[tuple[Path, dict[str, Any]]]:
+        """Tous les documents d'une sous-collection (courses, attempts…) de tous les étudiants, avec leur chemin."""
+        return [(tuple(doc.reference.path.split("/")), _plain(doc.to_dict() or {})) for doc in self._client.collection_group(name).stream()]
+
+    def accounts(self) -> list[dict[str, Any]]:
+        """Les comptes de connexion (Firebase Authentication) : e-mail, nom, date d'inscription, dernière connexion."""
+        from firebase_admin import auth
+
+        found: list[dict[str, Any]] = []
+        page = auth.list_users()
+        while page is not None:
+            for user in page.users:
+                meta = user.user_metadata
+                found.append(
+                    {
+                        "uid": user.uid,
+                        "email": user.email or "",
+                        "name": user.display_name or "",
+                        "createdAt": int(meta.creation_timestamp or 0),  # millisecondes
+                        "lastSignInAt": int(meta.last_sign_in_timestamp or 0),
+                        "disabled": bool(user.disabled),
+                    }
+                )
+            page = page.get_next_page()
+        return found
+
+
+def _field_filter(field: str, op: str, value: Any) -> Any:
+    from google.cloud.firestore_v1.base_query import FieldFilter
+
+    return FieldFilter(field, op, value)
+
+
+def _plain(value: Any) -> Any:
+    """Dates Firestore → millisecondes, pour que les données se lisent et se comparent comme du JSON."""
+    from datetime import datetime
+
+    if isinstance(value, datetime):
+        return int(value.timestamp() * 1000)
+    if isinstance(value, dict):
+        return {key: _plain(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_plain(item) for item in value]
+    return value

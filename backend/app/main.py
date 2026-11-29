@@ -20,6 +20,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from app.ai import AIClient, AIError, RodiumClient
+from app.admin import router as admin_router
 from app.auth import current_uid, get_store
 from app.config import Settings, get_settings
 from app.extract import ALLOWED_EXTENSIONS, extension_of
@@ -28,6 +29,7 @@ from app.pipeline import process_course
 from app.recovery import recover_in_background
 from app.retrieval import top_by_embedding, top_by_words
 from app.store import Store, course_path
+from app.usage import MeteredAI
 
 COURSE_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 PROCESSING_LOCK_SECONDS = 600  # un cours en cours de traitement ne peut pas être renvoyé avant 10 minutes
@@ -71,6 +73,7 @@ class AssistantReply(BaseModel):
 
 app = FastAPI(title="PlugStudy API", version="0.1.0", docs_url=None, redoc_url=None)
 BOOTED_AT = time.time()
+app.include_router(admin_router)
 
 
 @app.on_event("startup")
@@ -151,6 +154,7 @@ def assistant(
     uid: str = Depends(current_uid),
     store: Store = Depends(get_store),
     ai: AIClient = Depends(get_ai),
+    settings: Settings = Depends(get_settings),
 ) -> AssistantReply:
     course_id = _valid_course_id(course_id)
     course = store.get(course_path(uid, course_id))
@@ -158,6 +162,7 @@ def assistant(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Cours introuvable.")
     if course.get("status") != "ready":
         raise HTTPException(status.HTTP_409_CONFLICT, "Ce cours n'est pas encore prêt.")
+    ai = MeteredAI(ai, store, settings, uid)
     name = str(course.get("name") or "Cours")
     chunks = store.list(course_path(uid, course_id, "chunks"))
     question = body.question.strip()
@@ -185,6 +190,7 @@ def grade(
     uid: str = Depends(current_uid),
     store: Store = Depends(get_store),
     ai: AIClient = Depends(get_ai),
+    settings: Settings = Depends(get_settings),
 ) -> GradeReply:
     """Corrige la réponse écrite d'un étudiant à une notion (comparée au passage du cours)."""
     course_id = _valid_course_id(course_id)
@@ -196,6 +202,7 @@ def grade(
     notion = store.get(course_path(uid, course_id, "notions", body.notionId))
     if notion is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Notion introuvable.")
+    ai = MeteredAI(ai, store, settings, uid)
     try:
         reply = grade_written_answer(ai, notion, body.answer, "en" if course.get("language") == "en" else "fr")
     except AIError:
@@ -210,6 +217,7 @@ def rephrase(
     uid: str = Depends(current_uid),
     store: Store = Depends(get_store),
     ai: AIClient = Depends(get_ai),
+    settings: Settings = Depends(get_settings),
 ) -> RephraseReply:
     """Reformule des questions du quiz (nouvelle tentative) : mêmes réponses, autres mots."""
     course_id = _valid_course_id(course_id)
@@ -225,6 +233,7 @@ def rephrase(
             questions.append({"id": question_id, "text": question["text"]})
     if not questions:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Questions introuvables.")
+    ai = MeteredAI(ai, store, settings, uid)
     try:
         texts = rephrase_questions(ai, questions, "en" if course.get("language") == "en" else "fr")
     except AIError:

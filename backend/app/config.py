@@ -34,11 +34,36 @@ class Settings(BaseSettings):
     min_text_chars: int = 200  # en dessous, le fichier est considéré comme illisible (PDF scanné, photo…)
     rate_limit_per_minute: int = 20
 
+    # Administration : adresses e-mail (séparées par des virgules) des comptes qui ont le rôle administrateur.
+    # Le rôle se donne en ajoutant l'adresse ici (variable d'environnement sur Render), jamais depuis l'application.
+    admin_emails: str = ""
+    # Tarif RODI par million de jetons, par modèle : {"nom/du-modele": [entrée, sortie]}. Sans tarif, l'administration
+    # compte les jetons au lieu des RODI.
+    rodi_rates: str = ""
+    # Solde RODI restant (à mettre à jour après chaque recharge) ; vide = non affiché.
+    rodi_balance: float | None = None
+    xof_per_rodi: float = 1.0  # 1 RODI = 1 XOF à la recharge
+    admin_cache_seconds: int = 60  # les données de l'administration sont relues au plus une fois par minute
+
     # Pipeline.
     max_notions: int = 18
     max_questions: int = 8
     window_chars: int = 12000
     max_windows: int = 8
+
+    @property
+    def admins(self) -> set[str]:
+        return {email.strip().lower() for email in self.admin_emails.split(",") if email.strip()}
+
+    @property
+    def rates(self) -> dict[str, tuple[float, float]]:
+        import json
+
+        try:
+            raw = json.loads(self.rodi_rates) if self.rodi_rates.strip() else {}
+            return {str(model): (float(pair[0]), float(pair[1])) for model, pair in raw.items()}
+        except (ValueError, TypeError, IndexError, AttributeError):
+            return {}
 
     @property
     def origins(self) -> list[str]:

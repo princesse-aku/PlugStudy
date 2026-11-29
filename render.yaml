@@ -31,3 +31,9 @@ services:
         value: "false"
       - key: ALLOWED_ORIGINS
         sync: false  # l'adresse Vercel du frontend, par exemple https://plugstudy.vercel.app
+      - key: ADMIN_EMAILS
+        sync: false  # adresses e-mail des administrateurs, séparées par des virgules (écrans d'administration)
+      - key: RODI_RATES
+        sync: false  # tarif RODI par million de jetons, par modèle : {"anthropic/claude-haiku-5-5":[entrée,sortie]}
+      - key: RODI_BALANCE
+        sync: false  # solde RODI restant, à mettre à jour après chaque recharge (facultatif)

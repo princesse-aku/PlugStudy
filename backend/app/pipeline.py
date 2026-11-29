@@ -14,9 +14,11 @@ from typing import Any
 from app.ai import AIClient, AIError
 from app.analysis import chunk_document, page_infos, source_label
 from app.config import Settings
-from app.extract import UnsupportedFile, extract_document
+from app.extract import UnsupportedFile, extension_of, extract_document
 from app.generate import build_notions, extract_raw_notions, generate_questions, outline, summarize
 from app.store import Store, course_path
+from app.uploadlog import ANALYSED, ERROR, PROCESSING, record_upload
+from app.usage import MeteredAI
 
 log = logging.getLogger("plugstudy.pipeline")
 QUIZ_ATTEMPTS = 3
@@ -31,6 +33,7 @@ ERROR_FAILED = "failed"  # autre erreur
 
 def _fail(store: Store, uid: str, course_id: str, reason: str) -> None:
     store.set(course_path(uid, course_id), {"status": "error", "errorReason": reason}, merge=True)
+    record_upload(store, uid, course_id, status=ERROR, errorReason=reason)  # suivi pour l'administration
 
 
 def process_course(
@@ -45,6 +48,7 @@ def process_course(
 ) -> None:
     """`language` : langue de l'étudiant (« fr » ou « en ») ; résumé, notions et quiz sont écrits dans cette langue."""
     language = "en" if language == "en" else "fr"
+    ai = MeteredAI(ai, store, settings, uid)  # chaque appel à l'IA est consigné (sans son contenu) pour l'administration
     path = course_path(uid, course_id)
     course = store.get(path) or {}
     name = str(course.get("name") or "Cours")
@@ -54,6 +58,8 @@ def process_course(
 
     try:
         store.set(path, {"status": "preparing", "prepStep": 0, "errorReason": None, "language": language}, merge=True)
+        # Suivi pour l'administration : ni le nom ni le contenu du fichier, seulement son format et sa taille.
+        record_upload(store, uid, course_id, status=PROCESSING, format=extension_of(filename), size=len(data), errorReason=None)
 
         # 1. Lecture du fichier.
         try:
@@ -66,6 +72,7 @@ def process_course(
             return
         infos = page_infos(doc)
         chunks = chunk_document(doc, infos)
+        record_upload(store, uid, course_id, pages=len(doc.pages))
         step(1)
 
         # 2. Fiche résumée : résumé + notions (importance par l'IA, fréquence et position calculées).
@@ -122,6 +129,7 @@ def process_course(
 
         # 4. Plan de révision : le plan du cours sert de base au Planning (dates d'examen et sessions).
         step(4, outline=outline(doc, infos), status="ready")
+        record_upload(store, uid, course_id, status=ANALYSED, errorReason=None)
         log.info("cours prêt : %d notions, %d questions, %d passages", len(notions), len(questions), len(chunks))
     except AIError as error:
         log.error("échec IA : %s", error)
