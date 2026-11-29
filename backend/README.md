@@ -87,7 +87,9 @@ si le service s'arrête. Puis, dans Vercel, `NEXT_PUBLIC_API_URL` = l'adresse du
 
 ## Administration
 
-Les écrans d'administration (adresse `/admin` du frontend) lisent `GET /admin/...` : `me`, `overview`, `users`, `users/{uid}`, `uploads`, `rodi` et leurs exports `users.csv`, `uploads.csv`, `rodi.csv`. Ces routes répondent 401 sans connexion et 403 à un compte qui n'est pas administrateur : le rôle se donne par l'adresse e-mail (confirmée) dans `ADMIN_EMAILS`, jamais depuis l'application.
+Les écrans d'administration (adresse `/admin` du frontend) lisent `GET /admin/...` : `me`, `overview`, `users`, `users/{uid}`, `uploads`, `rodi` et leurs exports `users.csv`, `uploads.csv`, `rodi.csv`. Ces routes répondent 401 sans connexion et 403 à un compte qui n'est pas administrateur : le rôle se donne par l'adresse e-mail (confirmée) dans `ADMIN_EMAILS` (et `SUPER_ADMIN_EMAILS` pour les administrateurs principaux), jamais depuis l'application.
+
+**Connexion par code** (écran 39, sans mot de passe) : `POST /admin/auth/code` envoie un code à 6 chiffres à l'adresse d'un administrateur (réponse identique pour toute adresse : on ne révèle pas qui est administrateur) ; `POST /admin/auth/verify` échange le bon code (10 minutes, 5 essais, usage unique, haché et salé dans `adminCodes`) contre un jeton de connexion Firebase. L'e-mail part par l'API de Brevo (`BREVO_API_KEY`, `MAIL_FROM_EMAIL` validée chez Brevo) : le plan gratuit de Render bloque l'envoi SMTP direct.
 
 **Confidentialité** : l'administration ne voit ni le contenu ni le nom des fichiers, ni les noms de cours, ni les notions ou conversations. Elle lit les comptes, les profils, le nombre de cours et de quiz, et deux collections de suivi écrites par le backend (jamais lisibles par un étudiant, voir `firestore.rules`) :
 

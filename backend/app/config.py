@@ -37,6 +37,11 @@ class Settings(BaseSettings):
     # Administration : adresses e-mail (séparées par des virgules) des comptes qui ont le rôle administrateur.
     # Le rôle se donne en ajoutant l'adresse ici (variable d'environnement sur Render), jamais depuis l'application.
     admin_emails: str = ""
+    super_admin_emails: str = ""  # administrateurs principaux (comptent aussi comme administrateurs)
+    # Envoi du code de connexion par e-mail (API de Brevo : le plan gratuit de Render bloque l'envoi SMTP direct).
+    brevo_api_key: str = ""
+    mail_from_email: str = ""  # adresse d'expédition, à faire valider chez Brevo
+    mail_from_name: str = "PlugStudy"
     # Tarif RODI par million de jetons, par modèle : {"nom/du-modele": [entrée, sortie]}. Sans tarif, l'administration
     # compte les jetons au lieu des RODI.
     rodi_rates: str = ""
@@ -53,7 +58,12 @@ class Settings(BaseSettings):
 
     @property
     def admins(self) -> set[str]:
-        return {email.strip().lower() for email in self.admin_emails.split(",") if email.strip()}
+        listed = f"{self.admin_emails},{self.super_admin_emails}"
+        return {email.strip().lower() for email in listed.split(",") if email.strip()}
+
+    @property
+    def super_admins(self) -> set[str]:
+        return {email.strip().lower() for email in self.super_admin_emails.split(",") if email.strip()}
 
     @property
     def rates(self) -> dict[str, tuple[float, float]]:

@@ -33,6 +33,12 @@ services:
         sync: false  # l'adresse Vercel du frontend, par exemple https://plugstudy.vercel.app
       - key: ADMIN_EMAILS
         sync: false  # adresses e-mail des administrateurs, séparées par des virgules (écrans d'administration)
+      - key: SUPER_ADMIN_EMAILS
+        sync: false  # administrateurs principaux (comptent aussi comme administrateurs)
+      - key: BREVO_API_KEY
+        sync: false  # clé de l'API Brevo : envoi du code de connexion de l'administration par e-mail
+      - key: MAIL_FROM_EMAIL
+        sync: false  # adresse d'expédition du code, validée chez Brevo
       - key: RODI_RATES
         sync: false  # tarif RODI par million de jetons, par modèle : {"anthropic/claude-haiku-5-5":[entrée,sortie]}
       - key: RODI_BALANCE

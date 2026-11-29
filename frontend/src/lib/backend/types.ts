@@ -9,6 +9,8 @@ export interface Backend {
   onAuthChange(callback: (user: AppUser | null) => void): () => void;
   signInWithEmail(email: string, password: string): Promise<AppUser>;
   signInWithGoogle(): Promise<AppUser>;
+  /** Ouvre la session avec un jeton délivré par le serveur (connexion de l'administration par code). */
+  signInWithCustomToken(token: string): Promise<AppUser>;
   /** Crée le compte, enregistre le nom et envoie le lien de vérification. */
   signUpWithEmail(name: string, email: string, password: string): Promise<AppUser>;
   sendVerificationEmail(): Promise<void>;

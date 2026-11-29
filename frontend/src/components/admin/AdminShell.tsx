@@ -102,7 +102,7 @@ export function AdminShell({
 }) {
   const router = useRouter();
   const { ready, user, signOut: signOutOf } = useAuth();
-  const { access, name, message } = useAdminAccess();
+  const { access, name, role, message } = useAdminAccess();
 
   useEffect(() => {
     if (ready && !user) router.replace("/admin/connexion");
@@ -172,7 +172,7 @@ export function AdminShell({
           </span>
           <div className="flex min-w-0 flex-1 flex-col">
             <span className="truncate text-sm font-semibold">{name}</span>
-            <span className="text-xs text-muted">Administrateur</span>
+            <span className="text-xs text-muted">{role === "super" ? "Super administrateur" : "Administrateur"}</span>
           </div>
           <button type="button" onClick={() => void signOut()} aria-label="Se déconnecter" title="Se déconnecter" className="flex h-11 w-11 shrink-0 items-center justify-center text-muted hover:text-ink">
             <LogoutIcon size={20} />

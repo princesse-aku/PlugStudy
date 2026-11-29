@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field
 
 from app.ai import AIClient, AIError, RodiumClient
 from app.admin import router as admin_router
+from app.admin_auth import router as admin_auth_router
 from app.auth import current_uid, get_store
 from app.config import Settings, get_settings
 from app.extract import ALLOWED_EXTENSIONS, extension_of
@@ -74,6 +75,7 @@ class AssistantReply(BaseModel):
 app = FastAPI(title="PlugStudy API", version="0.1.0", docs_url=None, redoc_url=None)
 BOOTED_AT = time.time()
 app.include_router(admin_router)
+app.include_router(admin_auth_router)
 
 
 @app.on_event("startup")

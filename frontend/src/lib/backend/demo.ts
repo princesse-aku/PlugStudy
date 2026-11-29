@@ -81,6 +81,15 @@ export const demoBackend: Backend = {
     return user;
   },
 
+  async signInWithCustomToken(token) {
+    // Mode démo (développement, tests) : un jeton « demo:adresse » ouvre une session pour cette adresse.
+    const email = token.startsWith("demo:") ? token.slice(5) : "";
+    if (!email) throw new UserFacingError("La connexion par code n’est pas disponible en mode démo.");
+    const user: AppUser = { uid: demoUid(email), email, displayName: email.split("@")[0], emailVerified: true };
+    writeUser(user);
+    return user;
+  },
+
   async sendVerificationEmail() {},
 
   // En démo, aucun e-mail n'est envoyé : « J'ai ouvert le lien » confirme l'adresse directement.

@@ -3,6 +3,7 @@ import {
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
   deleteUser,
+  signInWithCustomToken,
   getAuth,
   onAuthStateChanged,
   signInWithEmailAndPassword,
@@ -144,6 +145,15 @@ export const firebaseBackend: Backend = {
   async signInWithGoogle() {
     try {
       const result = await signInWithPopup(getAuth(app()), new GoogleAuthProvider());
+      return toAppUser(result.user);
+    } catch (error) {
+      throw friendlyAuthError(error);
+    }
+  },
+
+  async signInWithCustomToken(token) {
+    try {
+      const result = await signInWithCustomToken(getAuth(app()), token);
       return toAppUser(result.user);
     } catch (error) {
       throw friendlyAuthError(error);

@@ -56,7 +56,12 @@ def current_admin(authorization: str | None = Header(default=None), settings: Se
     email = str(claims.get("email") or "").strip().lower()
     if not email or claims.get("email_verified") is not True or email not in settings.admins:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Accès réservé à l'équipe.")
-    return {"email": email, "name": claims.get("name") or "", "uid": claims.get("uid") or claims.get("sub") or ""}
+    return {
+        "email": email,
+        "name": claims.get("name") or "",
+        "uid": claims.get("uid") or claims.get("sub") or "",
+        "role": "super" if email in settings.super_admins else "admin",
+    }
 
 
 # ---------------------------------------------------------------- lecture des données
@@ -435,7 +440,7 @@ def _date(ms: int) -> str:
 
 @router.get("/me")
 def me(admin: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
-    return {"admin": True, "email": admin["email"], "name": admin["name"]}
+    return {"admin": True, "email": admin["email"], "name": admin["name"], "role": admin["role"]}
 
 
 def _days(days: int) -> int:

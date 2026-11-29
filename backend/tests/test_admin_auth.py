@@ -1,0 +1,154 @@
+import json
+import re
+import time
+
+import pytest
+from fastapi.testclient import TestClient
+
+import app.admin as admin_module
+import app.admin_auth as auth_module
+from app.admin_auth import COLLECTION, MAX_ATTEMPTS, _Window, _key
+from app.auth import get_store
+from app.config import Settings, get_settings
+from app.mailer import MailError, get_mailer
+from app.main import app
+from app.store import MemoryStore
+
+ADMIN = "equipe@plugstudy.test"
+SUPER = "chef@plugstudy.test"
+
+
+class FakeMailer:
+    def __init__(self, fail: bool = False):
+        self.sent: list[tuple[str, str, str]] = []
+        self.fail = fail
+
+    def send(self, to, subject, text):
+        if self.fail:
+            raise MailError("panne")
+        self.sent.append((to, subject, text))
+
+    def last_code(self) -> str:
+        return re.search(r"\b(\d{6})\b", self.sent[-1][2]).group(1)
+
+
+@pytest.fixture
+def mailer():
+    return FakeMailer()
+
+
+@pytest.fixture
+def store():
+    return MemoryStore()
+
+
+@pytest.fixture
+def client(store, mailer, monkeypatch):
+    monkeypatch.setattr(auth_module, "_by_email", _Window())
+    monkeypatch.setattr(auth_module, "_by_ip", _Window())
+    settings = Settings(admin_emails=ADMIN, super_admin_emails=SUPER, admin_cache_seconds=0, _env_file=None)
+    app.dependency_overrides[get_store] = lambda: store
+    app.dependency_overrides[get_mailer] = lambda: mailer
+    app.dependency_overrides[get_settings] = lambda: settings
+    yield TestClient(app)
+    app.dependency_overrides.clear()
+
+
+def ask(client, email=ADMIN):
+    return client.post("/admin/auth/code", json={"email": email})
+
+
+def verify(client, code, email=ADMIN):
+    return client.post("/admin/auth/verify", json={"email": email, "code": code})
+
+
+class TestDemandeDuCode:
+    def test_un_administrateur_recoit_un_code_a_6_chiffres(self, client, mailer, store):
+        reply = ask(client)
+        assert reply.status_code == 202 and reply.json() == {"sent": True}
+        to, subject, text = mailer.sent[0]
+        assert to == ADMIN and "PlugStudy" in subject and "10 minutes" in text
+        assert re.fullmatch(r"\d{6}", mailer.last_code())
+
+    def test_le_code_n_est_jamais_garde_en_clair(self, client, mailer, store):
+        ask(client)
+        stored = json.dumps([doc for doc in store.docs.values()], default=str)
+        assert mailer.last_code() not in stored.replace(store.get(_key(ADMIN))["hash"], "")  # seul un hachage salé est écrit
+        record = store.get(_key(ADMIN))
+        assert set(record) == {"hash", "salt", "expiresAt", "attempts"}
+
+    def test_une_adresse_inconnue_recoit_la_meme_reponse_sans_rien_envoyer(self, client, mailer, store):
+        reply = ask(client, "etudiant@exemple.com")
+        assert reply.status_code == 202 and reply.json() == {"sent": True}
+        assert mailer.sent == [] and not [p for p in store.docs if p[0] == COLLECTION]
+
+    def test_les_super_administrateurs_sont_aussi_administrateurs(self, client, mailer):
+        assert ask(client, SUPER).status_code == 202
+        assert mailer.sent[0][0] == SUPER
+
+    def test_la_casse_de_l_adresse_n_a_pas_d_importance(self, client, mailer):
+        ask(client, ADMIN.upper())
+        assert mailer.sent[0][0] == ADMIN
+
+    def test_un_nouveau_code_ne_se_demande_qu_apres_une_minute(self, client):
+        assert ask(client).status_code == 202
+        assert ask(client).status_code == 429
+
+    def test_l_echec_de_l_envoi_est_dit_et_rien_n_est_garde(self, client, store):
+        app.dependency_overrides[get_mailer] = lambda: FakeMailer(fail=True)
+        assert ask(client).status_code == 503
+        assert store.get(_key(ADMIN)) is None
+
+    def test_la_limite_par_ip_protege_contre_l_envoi_en_masse(self, client):
+        codes = [ask(client, f"inconnu{i}@exemple.com").status_code for i in range(25)]
+        assert codes[:20] == [202] * 20 and codes[20:] == [429] * 5
+
+
+class TestVerification:
+    def test_le_bon_code_donne_un_jeton_de_connexion_et_ne_sert_qu_une_fois(self, client, mailer, store):
+        ask(client)
+        code = mailer.last_code()
+        reply = verify(client, code)
+        assert reply.status_code == 200 and reply.json()["token"].startswith("token:")
+        assert store.get(_key(ADMIN)) is None  # code détruit
+        assert verify(client, code).status_code == 401  # rejouer ne marche pas
+
+    def test_un_mauvais_code_est_refuse_et_compte_comme_un_essai(self, client, mailer, store):
+        ask(client)
+        wrong = "000000" if mailer.last_code() != "000000" else "111111"
+        reply = verify(client, wrong)
+        assert reply.status_code == 401 and reply.json()["detail"] == "Code incorrect ou expiré."
+        assert store.get(_key(ADMIN))["attempts"] == 1
+
+    def test_apres_cinq_essais_le_code_est_annule(self, client, mailer):
+        ask(client)
+        right = mailer.last_code()
+        wrong = "000000" if right != "000000" else "111111"
+        for _ in range(MAX_ATTEMPTS):
+            verify(client, wrong)
+        assert verify(client, right).status_code == 401  # même le bon code ne passe plus
+
+    def test_un_code_expire_est_refuse(self, client, mailer, store):
+        ask(client)
+        store.set(_key(ADMIN), {"expiresAt": time.time() - 1}, merge=True)
+        assert verify(client, mailer.last_code()).status_code == 401
+
+    def test_une_adresse_qui_n_est_pas_administrateur_ne_passe_jamais(self, client, store):
+        store.set(_key("etudiant@exemple.com"), {"hash": "x", "salt": "y", "expiresAt": time.time() + 600, "attempts": 0})
+        assert verify(client, "123456", "etudiant@exemple.com").status_code == 401
+
+    def test_un_code_mal_forme_est_refuse_sans_toucher_aux_donnees(self, client):
+        for bad in ("12345", "1234567", "abcdef", "12 456"):
+            assert verify(client, bad).status_code == 422
+
+    def test_le_jeton_ouvre_un_compte_dont_l_adresse_est_confirmee(self, client, mailer, store):
+        ask(client)
+        verify(client, mailer.last_code())
+        assert [a["email"] for a in store.accounts_data] == [ADMIN]
+
+
+class TestRole:
+    def test_me_distingue_le_super_administrateur(self, client, monkeypatch):
+        monkeypatch.setattr(admin_module, "verify_token", lambda token, _s: {"email": token, "email_verified": True, "uid": "x"})
+        assert client.get("/admin/me", headers={"Authorization": f"Bearer {SUPER}"}).json()["role"] == "super"
+        assert client.get("/admin/me", headers={"Authorization": f"Bearer {ADMIN}"}).json()["role"] == "admin"

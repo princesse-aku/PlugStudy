@@ -11,11 +11,13 @@ interface AccessValue {
   access: Access;
   /** Nom à afficher pour l'administrateur connecté. */
   name: string;
+  /** « super » pour un administrateur principal. */
+  role: "admin" | "super";
   /** Raison du refus ou de la panne. */
   message: string;
 }
 
-const AdminAccessContext = createContext<AccessValue>({ access: "checking", name: "", message: "" });
+const AdminAccessContext = createContext<AccessValue>({ access: "checking", name: "", role: "admin", message: "" });
 
 const LOGIN = "/admin/connexion";
 
@@ -32,12 +34,12 @@ export function AdminAccessProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!uid || pathname === LOGIN) return; // la page de connexion fait sa propre vérification
     let cancelled = false;
-    adminGet<{ name: string; email: string }>("/admin/me")
-      .then((me) => !cancelled && setState({ uid, access: "ok", name: me.name || me.email, message: "" }))
+    adminGet<{ name: string; email: string; role?: "admin" | "super" }>("/admin/me")
+      .then((me) => !cancelled && setState({ uid, access: "ok", name: me.name || me.email, role: me.role === "super" ? "super" : "admin", message: "" }))
       .catch((error: unknown) => {
         if (cancelled) return;
         const denied = error instanceof AdminError && (error.status === 403 || error.status === 401);
-        setState({ uid, access: denied ? "denied" : "error", name: "", message: error instanceof Error ? error.message : "Une erreur est survenue." });
+        setState({ uid, access: denied ? "denied" : "error", name: "", role: "admin", message: error instanceof Error ? error.message : "Une erreur est survenue." });
       });
     return () => {
       cancelled = true;
@@ -45,7 +47,7 @@ export function AdminAccessProvider({ children }: { children: ReactNode }) {
   }, [uid, pathname]);
 
   const current = state && state.uid === uid ? state : null;
-  const value: AccessValue = current ?? { access: "checking", name: user?.displayName || user?.email || "", message: "" };
+  const value: AccessValue = current ?? { access: "checking", name: user?.displayName || user?.email || "", role: "admin", message: "" };
   return <AdminAccessContext.Provider value={value}>{children}</AdminAccessContext.Provider>;
 }
 

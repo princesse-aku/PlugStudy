@@ -37,6 +37,13 @@ class Store(Protocol):
 
     def accounts(self) -> list[dict[str, Any]]: ...
 
+    def delete(self, path: Path) -> None: ...
+
+    # --- Connexion de l'administration par code (voir app/admin_auth.py) ---
+    def find_or_create_account(self, email: str) -> str: ...
+
+    def custom_token(self, uid: str) -> str: ...
+
 
 def course_path(uid: str, course_id: str, *rest: str) -> Path:
     return ("users", uid, "courses", course_id, *rest)
@@ -105,6 +112,20 @@ class MemoryStore:
 
     def accounts(self) -> list[dict[str, Any]]:
         return [dict(account) for account in self.accounts_data]
+
+    def delete(self, path: Path) -> None:
+        self.docs.pop(path, None)
+
+    def find_or_create_account(self, email: str) -> str:
+        for account in self.accounts_data:
+            if account.get("email", "").lower() == email.lower():
+                return str(account["uid"])
+        uid = f"uid-{len(self.accounts_data) + 1}"
+        self.accounts_data.append({"uid": uid, "email": email, "name": "", "createdAt": 0, "lastSignInAt": 0})
+        return uid
+
+    def custom_token(self, uid: str) -> str:
+        return f"token:{uid}"
 
 
 class FirestoreStore:
@@ -209,3 +230,24 @@ def _plain(value: Any) -> Any:
     if isinstance(value, list):
         return [_plain(item) for item in value]
     return value
+
+    def delete(self, path: Path) -> None:
+        self._ref(path).delete()
+
+    def find_or_create_account(self, email: str) -> str:
+        """Le compte de connexion de cette adresse (créé si besoin), avec l'adresse marquée confirmée : le code reçu le prouve."""
+        from firebase_admin import auth
+
+        try:
+            user = auth.get_user_by_email(email)
+            if not user.email_verified:
+                auth.update_user(user.uid, email_verified=True)
+            return user.uid
+        except auth.UserNotFoundError:
+            return auth.create_user(email=email, email_verified=True).uid
+
+    def custom_token(self, uid: str) -> str:
+        from firebase_admin import auth
+
+        token = auth.create_custom_token(uid)
+        return token.decode() if isinstance(token, bytes) else str(token)
