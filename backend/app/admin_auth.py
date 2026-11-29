@@ -27,7 +27,13 @@ from app.store import Store
 
 log = logging.getLogger("plugstudy.adminauth")
 
-router = APIRouter(prefix="/admin/auth", tags=["administration"])
+def code_login_enabled(settings: Settings = Depends(get_settings)) -> None:
+    """La connexion par code est désactivée par défaut : ces routes n'existent pas tant que ADMIN_CODE_LOGIN n'est pas activé."""
+    if not settings.admin_code_login:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Introuvable.")
+
+
+router = APIRouter(prefix="/admin/auth", tags=["administration"], dependencies=[Depends(code_login_enabled)])
 
 COLLECTION = "adminCodes"
 CODE_LIFETIME_SECONDS = 600  # un code vaut 10 minutes

@@ -46,7 +46,7 @@ def store():
 def client(store, mailer, monkeypatch):
     monkeypatch.setattr(auth_module, "_by_email", _Window())
     monkeypatch.setattr(auth_module, "_by_ip", _Window())
-    settings = Settings(admin_emails=ADMIN, super_admin_emails=SUPER, admin_cache_seconds=0, _env_file=None)
+    settings = Settings(admin_emails=ADMIN, super_admin_emails=SUPER, admin_cache_seconds=0, admin_code_login=True, _env_file=None)
     app.dependency_overrides[get_store] = lambda: store
     app.dependency_overrides[get_mailer] = lambda: mailer
     app.dependency_overrides[get_settings] = lambda: settings
@@ -152,3 +152,15 @@ class TestRole:
         monkeypatch.setattr(admin_module, "verify_token", lambda token, _s: {"email": token, "email_verified": True, "uid": "x"})
         assert client.get("/admin/me", headers={"Authorization": f"Bearer {SUPER}"}).json()["role"] == "super"
         assert client.get("/admin/me", headers={"Authorization": f"Bearer {ADMIN}"}).json()["role"] == "admin"
+
+
+class TestDesactiveeParDefaut:
+    def test_sans_reglage_les_routes_de_code_n_existent_pas(self, store, mailer):
+        app.dependency_overrides[get_store] = lambda: store
+        app.dependency_overrides[get_mailer] = lambda: mailer
+        app.dependency_overrides[get_settings] = lambda: Settings(admin_emails=ADMIN, admin_cache_seconds=0, _env_file=None)
+        plain = TestClient(app)
+        assert plain.post("/admin/auth/code", json={"email": ADMIN}).status_code == 404
+        assert plain.post("/admin/auth/verify", json={"email": ADMIN, "code": "123456"}).status_code == 404
+        assert mailer.sent == []  # et rien ne laisse deviner les adresses administrateurs
+        app.dependency_overrides.clear()

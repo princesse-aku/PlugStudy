@@ -164,43 +164,6 @@ async function request(path: string, params?: Params): Promise<Response> {
   return response;
 }
 
-/** Réponse d'une route de connexion (sans jeton) : le message du serveur, sinon un texte selon le code. */
-async function plainError(response: Response): Promise<AdminError> {
-  let detail = "";
-  try {
-    const body = (await response.json()) as { detail?: unknown };
-    if (typeof body.detail === "string" && body.detail.length < 200) detail = body.detail;
-  } catch {
-    // pas de JSON : on garde le texte par défaut
-  }
-  const fallback = response.status === 429 ? "Trop de demandes. Réessaie dans un moment." : "Le serveur n’a pas pu répondre. Réessaie dans un instant.";
-  return new AdminError(response.status, detail || fallback);
-}
-
-async function post(path: string, body: unknown): Promise<Response> {
-  if (!apiUrl()) throw new AdminError(0, "Le serveur n’est pas branché : l’administration a besoin du backend.");
-  let response: Response;
-  try {
-    response = await fetch(`${apiUrl()}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  } catch {
-    throw new AdminError(0, "Impossible de joindre le serveur. Vérifie ta connexion.");
-  }
-  if (!response.ok) throw await plainError(response);
-  return response;
-}
-
-/** Demande l'envoi du code à 6 chiffres. Le serveur répond pareil pour toute adresse : on ne sait pas si elle est administrateur. */
-export async function requestAdminCode(email: string): Promise<void> {
-  await post("/admin/auth/code", { email });
-}
-
-/** Échange le code reçu par e-mail contre un jeton de connexion. */
-export async function verifyAdminCode(email: string, code: string): Promise<string> {
-  const data = (await (await post("/admin/auth/verify", { email, code })).json()) as { token?: unknown };
-  if (typeof data.token !== "string") throw new AdminError(0, "Le serveur n’a pas pu répondre. Réessaie dans un instant.");
-  return data.token;
-}
-
 export async function adminGet<T>(path: string, params?: Params): Promise<T> {
   return (await request(path, params)).json() as Promise<T>;
 }

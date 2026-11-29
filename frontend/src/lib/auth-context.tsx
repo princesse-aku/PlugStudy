@@ -13,7 +13,9 @@ interface AuthContextValue {
   demo: boolean;
   signInWithEmail(email: string, password: string): Promise<void>;
   signInWithGoogle(): Promise<void>;
-  signInWithCustomToken(token: string): Promise<void>;
+  sendSignInLink(email: string, returnTo: string): Promise<void>;
+  isSignInLink(url: string): boolean;
+  signInWithLink(email: string, url: string): Promise<void>;
   signUpWithEmail(name: string, email: string, password: string): Promise<void>;
   resendVerification(): Promise<void>;
   /** Relit le compte ; renvoie true si l'adresse e-mail est confirmée. */
@@ -68,8 +70,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await backend.signInWithGoogle();
   }, []);
 
-  const signInWithCustomToken = useCallback(async (token: string) => {
-    await backend.signInWithCustomToken(token);
+  const sendSignInLink = useCallback(async (email: string, returnTo: string) => {
+    await backend.sendSignInLink(email, returnTo);
+  }, []);
+
+  const isSignInLink = useCallback((url: string) => backend.isSignInLink(url), []);
+
+  const signInWithLink = useCallback(async (email: string, url: string) => {
+    await backend.signInWithLink(email, url);
   }, []);
 
   const signUpWithEmail = useCallback(async (name: string, email: string, password: string) => {
@@ -124,7 +132,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       demo: backend.demo,
       signInWithEmail,
       signInWithGoogle,
-      signInWithCustomToken,
+      sendSignInLink,
+      isSignInLink,
+      signInWithLink,
       signUpWithEmail,
       resendVerification,
       refreshUser,
@@ -140,7 +150,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile,
       signInWithEmail,
       signInWithGoogle,
-      signInWithCustomToken,
+      sendSignInLink,
+      isSignInLink,
+      signInWithLink,
       signUpWithEmail,
       resendVerification,
       refreshUser,

@@ -38,6 +38,9 @@ class Settings(BaseSettings):
     # Le rôle se donne en ajoutant l'adresse ici (variable d'environnement sur Render), jamais depuis l'application.
     admin_emails: str = ""
     super_admin_emails: str = ""  # administrateurs principaux (comptent aussi comme administrateurs)
+    # Connexion de l'administration par code à 6 chiffres (désactivée : l'équipe utilise le lien de connexion de Firebase).
+    # À n'activer qu'avec un service d'e-mail réglé (BREVO_API_KEY) : sinon la réponse laisserait deviner les adresses administrateurs.
+    admin_code_login: bool = False
     # Envoi du code de connexion par e-mail (API de Brevo : le plan gratuit de Render bloque l'envoi SMTP direct).
     brevo_api_key: str = ""
     mail_from_email: str = ""  # adresse d'expédition, à faire valider chez Brevo
