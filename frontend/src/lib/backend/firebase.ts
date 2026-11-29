@@ -1,16 +1,15 @@
 import { FirebaseError, getApp, getApps, initializeApp } from "firebase/app";
 import {
   GoogleAuthProvider,
-  createUserWithEmailAndPassword,
   browserSessionPersistence,
+  createUserWithEmailAndPassword,
   deleteUser,
-  setPersistence,
-  signInWithCustomToken,
   getAuth,
   onAuthStateChanged,
   signInWithEmailAndPassword,
   sendEmailVerification,
   sendPasswordResetEmail,
+  setPersistence,
   signInWithPopup,
   updateProfile,
   signOut as firebaseSignOut,
@@ -135,8 +134,10 @@ export const firebaseBackend: Backend = {
     return onAuthStateChanged(getAuth(app()), (user) => callback(user ? toAppUser(user) : null));
   },
 
-  async signInWithEmail(email, password) {
+  async signInWithEmail(email, password, options) {
     try {
+      // Administration : session propre à l'onglet, qui disparaît à sa fermeture (12 h au plus, voir le serveur).
+      if (options?.sessionOnly) await setPersistence(getAuth(app()), browserSessionPersistence);
       const result = await signInWithEmailAndPassword(getAuth(app()), email, password);
       return toAppUser(result.user);
     } catch (error) {
@@ -147,17 +148,6 @@ export const firebaseBackend: Backend = {
   async signInWithGoogle() {
     try {
       const result = await signInWithPopup(getAuth(app()), new GoogleAuthProvider());
-      return toAppUser(result.user);
-    } catch (error) {
-      throw friendlyAuthError(error);
-    }
-  },
-
-  async signInWithCustomToken(token) {
-    try {
-      // Session d'administration : propre à l'onglet, elle disparaît à sa fermeture (12 h au plus, voir le serveur).
-      await setPersistence(getAuth(app()), browserSessionPersistence);
-      const result = await signInWithCustomToken(getAuth(app()), token);
       return toAppUser(result.user);
     } catch (error) {
       throw friendlyAuthError(error);

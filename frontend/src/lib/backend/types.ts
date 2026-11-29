@@ -7,10 +7,9 @@ export interface Backend {
   /** true quand les données sont simulées dans le navigateur. */
   demo: boolean;
   onAuthChange(callback: (user: AppUser | null) => void): () => void;
-  signInWithEmail(email: string, password: string): Promise<AppUser>;
+  /** `sessionOnly` : la session ne dure que le temps de l'onglet (administration). */
+  signInWithEmail(email: string, password: string, options?: { sessionOnly?: boolean }): Promise<AppUser>;
   signInWithGoogle(): Promise<AppUser>;
-  /** Ouvre la session avec un jeton délivré par le serveur (connexion de l'administration par code). */
-  signInWithCustomToken(token: string): Promise<AppUser>;
   /** Crée le compte, enregistre le nom et envoie le lien de vérification. */
   signUpWithEmail(name: string, email: string, password: string): Promise<AppUser>;
   sendVerificationEmail(): Promise<void>;
