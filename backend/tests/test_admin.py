@@ -294,3 +294,21 @@ def store_with_course() -> MemoryStore:
     m = MemoryStore()
     m.set(course_path(UID, COURSE_ID), {"name": "Algorithmique", "status": "preparing", "progress": 0})
     return m
+
+
+class TestSessionDe12Heures:
+    def test_une_session_de_plus_de_12_heures_est_refusee(self, client, monkeypatch):
+        recent = time.time() - 3600
+        monkeypatch.setattr(admin_module, "verify_token", lambda *_: {"email": ADMIN, "email_verified": True, "uid": "x", "auth_time": recent})
+        assert client.get("/admin/me", headers=AUTH).status_code == 200
+        old = time.time() - 13 * 3600
+        monkeypatch.setattr(admin_module, "verify_token", lambda *_: {"email": ADMIN, "email_verified": True, "uid": "x", "auth_time": old})
+        reply = client.get("/admin/me", headers=AUTH)
+        assert reply.status_code == 401 and "Session expirée" in reply.json()["detail"]
+
+    def test_le_role_est_relu_a_chaque_requete(self, client, monkeypatch, settings):
+        """Retirer une adresse de la liste coupe l'accès tout de suite, sans attendre la fin de la session."""
+        monkeypatch.setattr(admin_module, "verify_token", lambda *_: {"email": ADMIN, "email_verified": True, "uid": "x", "auth_time": time.time()})
+        assert client.get("/admin/me", headers=AUTH).status_code == 200
+        app.dependency_overrides[get_settings] = lambda: Settings(admin_emails="autre@plugstudy.test", admin_cache_seconds=0, _env_file=None)
+        assert client.get("/admin/me", headers=AUTH).status_code == 403

@@ -11,8 +11,11 @@ service cloud.firestore {
     match /aiUsageLogs/{id} {
       allow read, write: if false;
     }
-    // Codes de connexion de l'administration (hachés) : le backend seulement.
+    // Codes de connexion de l'administration (hachés) et journal des connexions : le backend seulement.
     match /adminCodes/{id} {
+      allow read, write: if false;
+    }
+    match /adminAuthLogs/{id} {
       allow read, write: if false;
     }
 

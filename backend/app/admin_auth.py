@@ -13,11 +13,12 @@ from __future__ import annotations
 import hashlib
 import hmac
 import logging
+import threading
 import secrets
 import time
 from collections import defaultdict, deque
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
 from app.auth import get_store
@@ -60,6 +61,11 @@ class _Window:
 
 
 _by_email, _by_ip = _Window(), _Window()
+# Une seule vérification à la fois : deux essais simultanés ne peuvent pas contourner la limite d'essais ni servir deux fois un même code
+# (un seul processus sur Render ; avec plusieurs, il faudrait une transaction Firestore).
+_verify_lock = threading.Lock()
+
+JOURNAL = ("adminAuthLogs",)
 
 
 class CodeRequest(BaseModel):
@@ -75,8 +81,27 @@ def _key(email: str) -> tuple[str, str]:
     return (COLLECTION, hashlib.sha256(email.strip().lower().encode()).hexdigest())
 
 
-def _hash(code: str, salt: str) -> str:
-    return hashlib.sha256(f"{salt}:{code}".encode()).hexdigest()
+def _hash(code: str, salt: str, key: bytes) -> str:
+    """Empreinte HMAC-SHA256 du code avec la clé secrète du serveur : lire la base ne permet pas de retrouver le code."""
+    return hmac.new(key, f"{salt}:{code}".encode(), hashlib.sha256).hexdigest()
+
+
+def _journal(store: Store, event: str, email: str, admin: bool, request: Request) -> None:
+    """Trace d'une tentative de connexion. Rien de sensible : jamais le code, et l'adresse seulement sous forme d'empreinte."""
+    try:
+        store.add(
+            JOURNAL,
+            {
+                "at": int(time.time() * 1000),
+                "event": event,
+                "emailHash": hashlib.sha256(email.encode()).hexdigest()[:16],
+                "admin": admin,
+                "ip": _ip(request),
+            },
+        )
+    except Exception:  # noqa: BLE001 - la trace ne doit jamais bloquer la connexion
+        log.exception("journal de connexion impossible")
+    log.info("connexion admin : %s (admin=%s)", event, admin)
 
 
 def _ip(request: Request) -> str:
@@ -88,6 +113,7 @@ def _ip(request: Request) -> str:
 def send_code(
     body: CodeRequest,
     request: Request,
+    background: BackgroundTasks,
     store: Store = Depends(get_store),
     mailer: Mailer = Depends(get_mailer),
     settings: Settings = Depends(get_settings),
@@ -100,22 +126,28 @@ def send_code(
     if not _by_email.hit(f"h:{email}", MAX_CODES_PER_HOUR, 3600):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Trop de codes demandés. Réessaie plus tard.")
 
-    if email in settings.admins:
+    admin = email in settings.admins
+    if admin:
         code = f"{secrets.randbelow(1_000_000):06d}"
         salt = secrets.token_hex(8)
-        try:
-            mailer.send(
-                email,
-                "Ton code de connexion PlugStudy",
-                f"Ton code de connexion à l'administration PlugStudy : {code}\n\n"
-                "Il est valable 10 minutes. Si tu ne l'as pas demandé, ignore ce message.",
-            )
-        except MailError as error:
-            # Même réponse que pour une adresse inconnue : une panne d'envoi ne doit pas révéler qui est administrateur.
-            log.error("code non envoyé : %s", error)
-            return {"sent": True}
-        store.set(_key(email), {"hash": _hash(code, salt), "salt": salt, "expiresAt": time.time() + CODE_LIFETIME_SECONDS, "attempts": 0})
+        store.set(_key(email), {"hash": _hash(code, salt, settings.code_key), "salt": salt, "expiresAt": time.time() + CODE_LIFETIME_SECONDS, "attempts": 0})
+        # L'e-mail part après la réponse : sa durée ne trahit pas qu'il s'agit d'un administrateur (la réponse est instantanée pour tous).
+        background.add_task(_send_mail, mailer, email, code)
+    _journal(store, "code_requested", email, admin, request)
     return {"sent": True}  # même réponse pour toute adresse
+
+
+def _send_mail(mailer: Mailer, email: str, code: str) -> None:
+    try:
+        mailer.send(
+            email,
+            "Ton code de connexion PlugStudy",
+            f"Ton code de connexion à l'administration PlugStudy : {code}\n\n"
+            "Il est valable 10 minutes. Si tu ne l'as pas demandé, ignore ce message.",
+        )
+    except MailError as error:
+        # Une panne d'envoi ne se voit pas dans la réponse (elle ne doit pas révéler qui est administrateur) : on la journalise.
+        log.error("code non envoyé : %s", error)
 
 
 @router.post("/verify")
@@ -129,13 +161,22 @@ def verify_code(
     refused = HTTPException(status.HTTP_401_UNAUTHORIZED, "Code incorrect ou expiré.")
     if not _by_ip.hit(f"v:{_ip(request)}", 30, 600):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Trop d'essais. Réessaie dans un moment.")
-    record = store.get(_key(email)) if email in settings.admins else None
-    if not record or record.get("expiresAt", 0) < time.time() or record.get("attempts", 0) >= MAX_ATTEMPTS:
-        raise refused
-    if not hmac.compare_digest(str(record.get("hash", "")), _hash(body.code, str(record.get("salt", "")))):
-        store.set(_key(email), {"attempts": record.get("attempts", 0) + 1}, merge=True)
-        raise refused
-    store.delete(_key(email))  # un code ne sert qu'une fois
+    admin = email in settings.admins
+    with _verify_lock:  # lecture, comparaison, comptage des essais et destruction du code : une seule opération à la fois
+        record = store.get(_key(email)) if admin else None
+        if not record or record.get("expiresAt", 0) < time.time() or record.get("attempts", 0) >= MAX_ATTEMPTS:
+            _journal(store, "login_failed", email, admin, request)
+            raise refused
+        if not hmac.compare_digest(str(record.get("hash", "")), _hash(body.code, str(record.get("salt", "")), settings.code_key)):
+            attempts = record.get("attempts", 0) + 1
+            if attempts >= MAX_ATTEMPTS:
+                store.delete(_key(email))  # au bout de 5 erreurs, le code est détruit : il faut en redemander un
+            else:
+                store.set(_key(email), {"attempts": attempts}, merge=True)
+            _journal(store, "login_failed", email, admin, request)
+            raise refused
+        store.delete(_key(email))  # un code ne sert qu'une fois
+    _journal(store, "login_ok", email, admin, request)
     try:
         return {"token": store.custom_token(store.find_or_create_account(email))}
     except Exception:  # noqa: BLE001

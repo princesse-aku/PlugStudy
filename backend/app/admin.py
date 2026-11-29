@@ -27,6 +27,7 @@ from app.uploadlog import ANALYSED, ERROR, PROCESSING
 from app.usage import ACTIVITIES, ASSISTANT, EMBEDDINGS, EXTRACTION, SUMMARY_QUIZ
 
 DAY = 86_400_000
+SESSION_SECONDS = 12 * 3600  # une session d'administration dure 12 heures
 PERIODS = (7, 30, 90)
 CHART_DAYS = 14  # les graphiques « par jour » montrent toujours les 14 derniers jours
 LEVELS = ["Licence 1", "Licence 2", "Licence 3", "Master 1", "Master 2"]
@@ -53,6 +54,10 @@ def current_admin(authorization: str | None = Header(default=None), settings: Se
         claims = verify_token(authorization[7:].strip(), settings)
     except Exception:  # noqa: BLE001 - jeton invalide, expiré ou service indisponible
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Connexion expirée. Reconnecte-toi.") from None
+    # Session de 12 heures au plus, même si Firebase renouvelle le jeton : la connexion par code doit être refaite ensuite.
+    signed_in = claims.get("auth_time")
+    if isinstance(signed_in, (int, float)) and time.time() - signed_in > SESSION_SECONDS:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Session expirée. Reconnecte-toi.")
     email = str(claims.get("email") or "").strip().lower()
     if not email or claims.get("email_verified") is not True or email not in settings.admins:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Accès réservé à l'équipe.")

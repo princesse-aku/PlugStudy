@@ -2,7 +2,9 @@ import { FirebaseError, getApp, getApps, initializeApp } from "firebase/app";
 import {
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
+  browserSessionPersistence,
   deleteUser,
+  setPersistence,
   signInWithCustomToken,
   getAuth,
   onAuthStateChanged,
@@ -153,6 +155,8 @@ export const firebaseBackend: Backend = {
 
   async signInWithCustomToken(token) {
     try {
+      // Session d'administration : propre à l'onglet, elle disparaît à sa fermeture (12 h au plus, voir le serveur).
+      await setPersistence(getAuth(app()), browserSessionPersistence);
       const result = await signInWithCustomToken(getAuth(app()), token);
       return toAppUser(result.user);
     } catch (error) {

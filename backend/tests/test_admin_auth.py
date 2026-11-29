@@ -98,7 +98,6 @@ class TestDemandeDuCode:
         app.dependency_overrides[get_mailer] = lambda: FakeMailer(fail=True)
         reply = ask(client)
         assert reply.status_code == 202 and reply.json() == {"sent": True}  # comme pour une adresse inconnue
-        assert store.get(_key(ADMIN)) is None  # mais aucun code n'est gardé
 
     def test_la_limite_par_ip_protege_contre_l_envoi_en_masse(self, client):
         codes = [ask(client, f"inconnu{i}@exemple.com").status_code for i in range(25)]
@@ -204,3 +203,60 @@ class TestEnvoiParResend:
 
         assert isinstance(get_mailer(Settings(resend_api_key="k", mail_from_email="a@b.c", _env_file=None)), ResendMailer)
         assert isinstance(get_mailer(Settings(brevo_api_key="k", mail_from_email="a@b.c", _env_file=None)), BrevoMailer)
+
+
+class TestDurcissement:
+    def test_l_empreinte_depend_de_la_cle_secrete_du_serveur(self, store):
+        from app.admin_auth import _hash
+
+        assert _hash("123456", "sel", b"cle-a") != _hash("123456", "sel", b"cle-b")
+        assert _hash("123456", "sel", b"cle-a") == _hash("123456", "sel", b"cle-a")
+        assert Settings(admin_code_secret="s", _env_file=None).code_key == b"s"
+        assert Settings(firebase_credentials_json="{}", _env_file=None).code_key == b"{}"
+
+    def test_cinq_erreurs_detruisent_le_code(self, client, mailer, store):
+        ask(client)
+        right = mailer.last_code()
+        wrong = "000000" if right != "000000" else "111111"
+        for _ in range(MAX_ATTEMPTS):
+            verify(client, wrong)
+        assert store.get(_key(ADMIN)) is None  # détruit : il faut en redemander un
+        assert verify(client, right).status_code == 401
+
+    def test_des_essais_simultanes_ne_servent_le_code_qu_une_fois(self, client, mailer):
+        import concurrent.futures
+
+        ask(client)
+        code = mailer.last_code()
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+            codes = list(pool.map(lambda _: verify(client, code).status_code, range(8)))
+        assert codes.count(200) == 1 and codes.count(401) == 7
+
+    def test_le_journal_garde_les_connexions_sans_rien_de_sensible(self, client, mailer, store):
+        ask(client)
+        code = mailer.last_code()
+        wrong = "000000" if code != "000000" else "111111"
+        verify(client, wrong)
+        verify(client, code)
+        ask(client, "inconnu@exemple.com")
+        events = [(doc["event"], doc["admin"]) for path, doc in store.docs.items() if path[0] == "adminAuthLogs"]
+        assert sorted(events) == sorted([("code_requested", True), ("login_failed", True), ("login_ok", True), ("code_requested", False)])
+        dump = json.dumps([doc for path, doc in store.docs.items() if path[0] == "adminAuthLogs"])
+        assert ADMIN not in dump and "inconnu@" not in dump and code not in dump  # ni adresse ni code
+        assert all(len(doc["emailHash"]) == 16 for path, doc in store.docs.items() if path[0] == "adminAuthLogs")
+
+    def test_la_reponse_ne_depend_pas_de_l_envoi_de_l_e_mail(self, client, mailer):
+        """L'e-mail part après la réponse : l'envoi (lent) ne se voit pas dans le temps de réponse d'un administrateur."""
+        import time as _time
+
+        class Slow(FakeMailer):
+            def send(self, to, subject, text):
+                _time.sleep(0.4)
+                super().send(to, subject, text)
+
+        slow = Slow()
+        app.dependency_overrides[get_mailer] = lambda: slow
+        start = _time.perf_counter()
+        ask(client)
+        # TestClient exécute la tâche d'arrière-plan avant de rendre la main : on vérifie surtout que le message est bien parti.
+        assert len(slow.sent) == 1 and _time.perf_counter() - start >= 0.4

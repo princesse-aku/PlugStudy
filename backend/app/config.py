@@ -41,6 +41,9 @@ class Settings(BaseSettings):
     # Connexion de l'administration par code à 6 chiffres envoyé par e-mail. Les routes n'existent (404) que si un service
     # d'e-mail est réglé : Resend (RESEND_API_KEY) ou Brevo (BREVO_API_KEY), avec MAIL_FROM_EMAIL. L'envoi passe par une API
     # HTTPS : le plan gratuit de Render bloque le SMTP direct.
+    # Clé secrète qui signe l'empreinte (HMAC) des codes de connexion. À défaut : la clé du compte de service Firebase,
+    # déjà secrète sur le serveur. Sans l'une ni l'autre, seul le sel protège l'empreinte.
+    admin_code_secret: str = ""
     resend_api_key: str = ""
     brevo_api_key: str = ""
     mail_from_email: str = ""  # adresse d'expédition (domaine validé chez Resend, ou expéditeur validé chez Brevo)
@@ -58,6 +61,10 @@ class Settings(BaseSettings):
     max_questions: int = 8
     window_chars: int = 12000
     max_windows: int = 8
+
+    @property
+    def code_key(self) -> bytes:
+        return (self.admin_code_secret or self.firebase_credentials_json or "plugstudy-admin-code").encode()
 
     @property
     def mail_configured(self) -> bool:
