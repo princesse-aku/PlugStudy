@@ -11,7 +11,9 @@ const SKIP = [
   "app/suivi/page.tsx",
   "app/cours/[id]/assistant/page.tsx",
   "app/profil/suppression/page.tsx",
-  "components/ComingSoon.tsx",
+  "app/admin/", // administration : écrans réservés à l'équipe, en français seulement
+  "components/admin/",
+  "lib/admin.ts",
   "lib/activity.ts",
   "lib/sample-content.ts",
   "lib/i18n/",
