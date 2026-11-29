@@ -14,7 +14,7 @@ import { PASS_PERCENT, generalUnlocked, isPassed, nextNotionId, resultTitle, sco
 import { useCourseScreen } from "@/lib/use-courses";
 
 const linkPrimary =
-  "flex min-h-[52px] items-center justify-center rounded-[14px] bg-accent px-4 text-base font-semibold text-on-accent hover:bg-deep";
+  "flex min-h-[52px] items-center justify-center rounded-[14px] bg-accent px-4 text-base font-semibold text-on-accent hover:bg-accent-hover";
 const linkSecondary =
   "flex min-h-[52px] items-center justify-center rounded-[14px] border-2 border-accent bg-card px-4 text-base font-semibold text-deep hover:bg-pale";
 
@@ -136,8 +136,8 @@ function Resultat() {
             >
               <span
                 aria-hidden="true"
-                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white ${
-                  answer.correct ? "bg-accent" : "bg-danger"
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
+                  answer.correct ? "bg-accent text-on-accent" : "bg-danger text-on-danger"
                 }`}
               >
                 {answer.correct ? <CheckIcon size={18} /> : <CrossIcon size={18} />}

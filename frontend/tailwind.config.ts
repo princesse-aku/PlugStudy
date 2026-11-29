@@ -1,7 +1,6 @@
 import type { Config } from "tailwindcss";
 
-// Les couleurs viennent des variables CSS de globals.css : le mode sombre
-// n'aura qu'à redéfinir ces variables.
+// Les couleurs viennent des variables CSS de globals.css : le thème sombre redéfinit ces variables.
 const config: Config = {
   content: ["./src/**/*.{ts,tsx}"],
   theme: {
@@ -16,10 +15,12 @@ const config: Config = {
         ink: "var(--text)",
         muted: "var(--muted)",
         accent: "var(--accent)",
+        "accent-hover": "var(--accent-hover)",
         "on-accent": "var(--on-accent)",
         deep: "var(--deep)",
         field: "var(--field)",
         danger: "var(--danger)",
+        "on-danger": "var(--on-danger)",
         "danger-bg": "var(--danger-bg)",
         spark: "var(--spark)",
         neutral: "var(--neutral)",

@@ -2,7 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Couleurs de la charte graphique PlugStudy, version claire. */
+/*
+ * Couleurs de la charte graphique PlugStudy. Version claire par défaut ; le thème sombre suit le réglage du téléphone
+ * (prefers-color-scheme). `data-theme="dark"` ou `data-theme="light"` sur <html> force l'un ou l'autre (réglage futur).
+ * Un composant n'écrit jamais de couleur en dur : il passe par ces variables.
+ */
 :root {
   --screen: #ffffff; /* fond des écrans blancs (animation, connexion) */
   --page: #f3faf5; /* fond des autres écrans */
@@ -13,18 +17,47 @@
   --text: #000000;
   --muted: #475569;
   --accent: #03833d;
+  --accent-hover: #025f2c; /* survol d'un bouton principal */
   --on-accent: #ffffff;
   --deep: #025f2c;
   --field: #6b7f73;
   --danger: #b42318;
+  --on-danger: #ffffff; /* texte sur fond rouge */
   --danger-bg: #fef3f2;
   --spark: #fec502;
   --neutral: #eef1f0; /* étiquette Secondaire */
   --neutral-text: #3f4a44;
+  color-scheme: light;
 }
 
-/* Thème sombre : prêt mais pas encore branché. */
-[data-theme="dark"] {
+/* Thème sombre : le téléphone est en mode sombre (sauf si l'on force le clair). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --screen: #0b1710;
+    --page: #0b1710;
+    --card: #12241a;
+    --line: #1f3a2a;
+    --pale: #173a25;
+    --pale-text: #cdefd8;
+    --text: #f2faf4;
+    --muted: #9cb3a4;
+    --accent: #34d073;
+    --accent-hover: #5fe093;
+    --on-accent: #0b1710;
+    --deep: #34d073;
+    --field: #4c8a63;
+    --danger: #f97066;
+    --on-danger: #0b1710;
+    --danger-bg: #3a1a17;
+    --spark: #fec502;
+    --neutral: #1b2a21;
+    --neutral-text: #b7c9bd;
+    color-scheme: dark;
+  }
+}
+
+/* Thème sombre forcé. */
+:root[data-theme="dark"] {
   --screen: #0b1710;
   --page: #0b1710;
   --card: #12241a;
@@ -34,14 +67,36 @@
   --text: #f2faf4;
   --muted: #9cb3a4;
   --accent: #34d073;
+  --accent-hover: #5fe093;
   --on-accent: #0b1710;
   --deep: #34d073;
   --field: #4c8a63;
   --danger: #f97066;
+  --on-danger: #0b1710;
   --danger-bg: #3a1a17;
   --spark: #fec502;
   --neutral: #1b2a21;
   --neutral-text: #b7c9bd;
+  color-scheme: dark;
+}
+
+/* Logo : la version à texte blanc sur fond sombre (voir components/Logo.tsx). */
+.logo-dark {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .logo-light {
+    display: none;
+  }
+  :root:not([data-theme="light"]) .logo-dark {
+    display: block;
+  }
+}
+:root[data-theme="dark"] .logo-light {
+  display: none;
+}
+:root[data-theme="dark"] .logo-dark {
+  display: block;
 }
 
 html {

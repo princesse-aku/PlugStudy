@@ -28,7 +28,7 @@ const TABS: { id: Tab; label: string }[] = [
 ].filter((item) => item.id !== "ia" || features.assistant) as { id: Tab; label: string }[];
 
 const cta =
-  "flex min-h-[52px] w-full items-center justify-center rounded-[14px] bg-accent px-4 text-base font-semibold text-on-accent hover:bg-deep";
+  "flex min-h-[52px] w-full items-center justify-center rounded-[14px] bg-accent px-4 text-base font-semibold text-on-accent hover:bg-accent-hover";
 
 function Detail() {
   const { id } = useParams<{ id: string }>();

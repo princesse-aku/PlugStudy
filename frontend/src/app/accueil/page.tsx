@@ -103,7 +103,7 @@ export default function AccueilPage() {
               </p>
               <Link
                 href="/cours/ajouter"
-                className="flex min-h-[52px] w-full items-center justify-center rounded-[14px] bg-accent px-4 text-base font-semibold text-on-accent hover:bg-deep"
+                className="flex min-h-[52px] w-full items-center justify-center rounded-[14px] bg-accent px-4 text-base font-semibold text-on-accent hover:bg-accent-hover"
               >
                 {t("Ajouter un cours")}
               </Link>

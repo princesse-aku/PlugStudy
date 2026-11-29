@@ -89,7 +89,7 @@ export default function SuppressionComptePage() {
             type="submit"
             disabled={!confirmed || deleting}
             aria-busy={deleting}
-            className="flex min-h-[52px] w-full items-center justify-center rounded-[14px] bg-danger px-4 text-base font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:bg-danger-bg disabled:text-muted"
+            className="flex min-h-[52px] w-full items-center justify-center rounded-[14px] bg-danger px-4 text-base font-semibold text-on-danger transition-colors disabled:cursor-not-allowed disabled:bg-danger-bg disabled:text-muted"
           >
             {deleting ? t("Suppression…") : t("Supprimer définitivement")}
           </button>

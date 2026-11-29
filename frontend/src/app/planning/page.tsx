@@ -99,7 +99,7 @@ function SessionCard({
           onClick={() => onDone(entry)}
           aria-label={t("Marquer comme fait : {session}", { session: `${plan.courseName}, ${title}` })}
           className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-semibold disabled:opacity-60 ${
-            isToday ? "bg-accent text-on-accent hover:bg-deep" : "border-2 border-accent bg-card text-deep hover:bg-pale"
+            isToday ? "bg-accent text-on-accent hover:bg-accent-hover" : "border-2 border-accent bg-card text-deep hover:bg-pale"
           }`}
         >
           <CheckIcon size={18} />

@@ -83,7 +83,7 @@ export default function NotionsPage() {
           <div className="px-5 pb-6 pt-2">
             <Link
               href={`/cours/${id}/seance`}
-              className="flex min-h-[52px] items-center justify-center rounded-[14px] bg-accent px-4 text-base font-semibold text-on-accent hover:bg-deep"
+              className="flex min-h-[52px] items-center justify-center rounded-[14px] bg-accent px-4 text-base font-semibold text-on-accent hover:bg-accent-hover"
             >
               {must.length > 1
                 ? t("Commencer par les {n} indispensables", { n: must.length })

@@ -73,7 +73,7 @@ export function AppShell({
           <Link
             href="/cours/ajouter"
             aria-label={fab === "round" ? t("Ajouter un cours") : undefined}
-            className={`pointer-events-auto flex items-center justify-center bg-accent text-on-accent shadow-lg hover:bg-deep ${
+            className={`pointer-events-auto flex items-center justify-center bg-accent text-on-accent shadow-lg hover:bg-accent-hover ${
               fab === "round" ? "h-[60px] w-[60px] rounded-full" : "min-h-14 gap-2 rounded-full px-6 text-base font-bold"
             }`}
           >

@@ -22,7 +22,7 @@ function Step({ state, children }: { state: StepState; children: React.ReactNode
     ) : state === "run" ? (
       <span className="h-6 w-6 shrink-0 rounded-full border-[3px] border-spark" />
     ) : (
-      <span className="h-6 w-6 shrink-0 rounded-full border-2 border-[#9aa8a0]" />
+      <span className="h-6 w-6 shrink-0 rounded-full border-2 border-field" />
     );
   return (
     <li

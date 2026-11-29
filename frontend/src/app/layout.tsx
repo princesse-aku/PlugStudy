@@ -28,7 +28,11 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#03833d",
+  // Barre du navigateur : vert en clair, fond de l'application en sombre.
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#03833d" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b1710" },
+  ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

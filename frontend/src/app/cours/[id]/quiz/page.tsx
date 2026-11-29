@@ -133,7 +133,7 @@ function Quiz() {
           <div className="px-5 pb-6 pt-2">
             <Link
               href={next ? `/cours/${id}/seance?notion=${next}` : "/accueil"}
-              className="flex min-h-[52px] items-center justify-center rounded-[14px] bg-accent px-4 text-base font-semibold text-on-accent hover:bg-deep"
+              className="flex min-h-[52px] items-center justify-center rounded-[14px] bg-accent px-4 text-base font-semibold text-on-accent hover:bg-accent-hover"
             >
               {next ? t("Notion suivante") : t("Terminer")}
             </Link>
@@ -262,7 +262,7 @@ function Quiz() {
                       isRight
                         ? "bg-accent text-on-accent"
                         : isWrong
-                          ? "bg-danger text-white"
+                          ? "bg-danger text-on-danger"
                           : "box-border border-2 border-field text-muted"
                     }`}
                   >
@@ -292,7 +292,7 @@ function Quiz() {
                   : t("Pourquoi c’est juste")}
             </h3>
             <p className="text-sm leading-relaxed">{written ? verdict?.feedback : question.explanation}</p>
-            {written && wrong ? (
+            {written && wrong && verdict?.feedback !== question.explanation ? (
               <p className="text-sm leading-relaxed text-muted">
                 <b>{t("Dans ton cours :")}</b> {question.explanation}
               </p>
