@@ -1,4 +1,4 @@
-"""Envoi d'e-mails (code de connexion de l'administration) par l'API de Brevo.
+"""Envoi d'e-mails (code de connexion de l'administration) par l'API de Resend ou de Brevo.
 
 Le plan gratuit de Render bloque l'envoi SMTP direct : on passe par une API HTTPS. Le corps du message n'est jamais journalisé.
 """
@@ -53,5 +53,34 @@ class BrevoMailer:
             raise MailError("Le service d'e-mail a refusé l'envoi.")
 
 
+class ResendMailer:
+    URL = "https://api.resend.com/emails"
+
+    def __init__(self, settings: Settings) -> None:
+        self._settings = settings
+
+    def send(self, to: str, subject: str, text: str) -> None:
+        if not self._settings.resend_api_key or not self._settings.mail_from_email:
+            raise MailError("L'envoi d'e-mails n'est pas configuré.")
+        import httpx
+
+        sender = self._settings.mail_from_email
+        if "<" not in sender:
+            sender = f"{self._settings.mail_from_name} <{sender}>"
+        try:
+            response = httpx.post(
+                self.URL,
+                headers={"Authorization": f"Bearer {self._settings.resend_api_key}"},
+                json={"from": sender, "to": [to], "subject": subject, "text": text},
+                timeout=15,
+            )
+        except httpx.HTTPError as error:
+            raise MailError(f"Envoi impossible ({type(error).__name__}).") from error
+        if response.status_code >= 300:
+            log.error("Resend a refusé l'envoi (code %s)", response.status_code)
+            raise MailError("Le service d'e-mail a refusé l'envoi.")
+
+
 def get_mailer(settings: Settings = Depends(get_settings)) -> Mailer:
-    return BrevoMailer(settings)
+    """Resend si sa clé est réglée, sinon Brevo."""
+    return ResendMailer(settings) if settings.resend_api_key else BrevoMailer(settings)

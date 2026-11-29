@@ -28,8 +28,8 @@ from app.store import Store
 log = logging.getLogger("plugstudy.adminauth")
 
 def code_login_enabled(settings: Settings = Depends(get_settings)) -> None:
-    """La connexion par code est désactivée par défaut : ces routes n'existent pas tant que ADMIN_CODE_LOGIN n'est pas activé."""
-    if not settings.admin_code_login:
+    """Ces routes n'existent (404) que si un service d'e-mail est réglé : sans lui, la réponse laisserait deviner les adresses administrateurs."""
+    if not settings.mail_configured:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Introuvable.")
 
 
@@ -111,8 +111,9 @@ def send_code(
                 "Il est valable 10 minutes. Si tu ne l'as pas demandé, ignore ce message.",
             )
         except MailError as error:
+            # Même réponse que pour une adresse inconnue : une panne d'envoi ne doit pas révéler qui est administrateur.
             log.error("code non envoyé : %s", error)
-            raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "L'envoi du code est momentanément indisponible.") from None
+            return {"sent": True}
         store.set(_key(email), {"hash": _hash(code, salt), "salt": salt, "expiresAt": time.time() + CODE_LIFETIME_SECONDS, "attempts": 0})
     return {"sent": True}  # même réponse pour toute adresse
 

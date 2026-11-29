@@ -46,7 +46,7 @@ def store():
 def client(store, mailer, monkeypatch):
     monkeypatch.setattr(auth_module, "_by_email", _Window())
     monkeypatch.setattr(auth_module, "_by_ip", _Window())
-    settings = Settings(admin_emails=ADMIN, super_admin_emails=SUPER, admin_cache_seconds=0, admin_code_login=True, _env_file=None)
+    settings = Settings(admin_emails=ADMIN, super_admin_emails=SUPER, admin_cache_seconds=0, resend_api_key="cle-de-test", mail_from_email="codes@plugstudy.test", _env_file=None)
     app.dependency_overrides[get_store] = lambda: store
     app.dependency_overrides[get_mailer] = lambda: mailer
     app.dependency_overrides[get_settings] = lambda: settings
@@ -94,10 +94,11 @@ class TestDemandeDuCode:
         assert ask(client).status_code == 202
         assert ask(client).status_code == 429
 
-    def test_l_echec_de_l_envoi_est_dit_et_rien_n_est_garde(self, client, store):
+    def test_une_panne_d_envoi_ne_revele_pas_qui_est_administrateur(self, client, store):
         app.dependency_overrides[get_mailer] = lambda: FakeMailer(fail=True)
-        assert ask(client).status_code == 503
-        assert store.get(_key(ADMIN)) is None
+        reply = ask(client)
+        assert reply.status_code == 202 and reply.json() == {"sent": True}  # comme pour une adresse inconnue
+        assert store.get(_key(ADMIN)) is None  # mais aucun code n'est gardé
 
     def test_la_limite_par_ip_protege_contre_l_envoi_en_masse(self, client):
         codes = [ask(client, f"inconnu{i}@exemple.com").status_code for i in range(25)]
@@ -154,8 +155,8 @@ class TestRole:
         assert client.get("/admin/me", headers={"Authorization": f"Bearer {ADMIN}"}).json()["role"] == "admin"
 
 
-class TestDesactiveeParDefaut:
-    def test_sans_reglage_les_routes_de_code_n_existent_pas(self, store, mailer):
+class TestSansServiceDEmail:
+    def test_sans_service_d_email_regle_les_routes_n_existent_pas(self, store, mailer):
         app.dependency_overrides[get_store] = lambda: store
         app.dependency_overrides[get_mailer] = lambda: mailer
         app.dependency_overrides[get_settings] = lambda: Settings(admin_emails=ADMIN, admin_cache_seconds=0, _env_file=None)
@@ -164,3 +165,42 @@ class TestDesactiveeParDefaut:
         assert plain.post("/admin/auth/verify", json={"email": ADMIN, "code": "123456"}).status_code == 404
         assert mailer.sent == []  # et rien ne laisse deviner les adresses administrateurs
         app.dependency_overrides.clear()
+
+    def test_brevo_suffit_aussi(self):
+        assert Settings(brevo_api_key="k", mail_from_email="a@b.c", _env_file=None).mail_configured
+        assert Settings(resend_api_key="k", mail_from_email="a@b.c", _env_file=None).mail_configured
+        assert not Settings(resend_api_key="k", _env_file=None).mail_configured  # il faut aussi l'adresse d'expédition
+
+
+class TestEnvoiParResend:
+    def test_resend_envoie_le_message_sans_le_garder_ailleurs(self, monkeypatch):
+        import httpx
+
+        from app.mailer import ResendMailer
+
+        sent = {}
+
+        def fake_post(url, headers, json, timeout):
+            sent.update(url=url, headers=headers, json=json)
+            return httpx.Response(200, json={"id": "x"})
+
+        monkeypatch.setattr(httpx, "post", fake_post)
+        ResendMailer(Settings(resend_api_key="cle", mail_from_email="codes@plugstudy.test", _env_file=None)).send("a@exemple.com", "Sujet", "Texte 123456")
+        assert sent["url"] == "https://api.resend.com/emails"
+        assert sent["headers"]["Authorization"] == "Bearer cle"
+        assert sent["json"]["to"] == ["a@exemple.com"] and sent["json"]["from"] == "PlugStudy <codes@plugstudy.test>"
+
+    def test_un_refus_de_resend_est_une_erreur_d_envoi(self, monkeypatch):
+        import httpx
+
+        from app.mailer import ResendMailer
+
+        monkeypatch.setattr(httpx, "post", lambda *a, **k: httpx.Response(403, json={}))
+        with pytest.raises(MailError):
+            ResendMailer(Settings(resend_api_key="cle", mail_from_email="codes@plugstudy.test", _env_file=None)).send("a@exemple.com", "S", "T")
+
+    def test_le_choix_du_service_suit_la_cle_reglee(self):
+        from app.mailer import BrevoMailer, ResendMailer, get_mailer
+
+        assert isinstance(get_mailer(Settings(resend_api_key="k", mail_from_email="a@b.c", _env_file=None)), ResendMailer)
+        assert isinstance(get_mailer(Settings(brevo_api_key="k", mail_from_email="a@b.c", _env_file=None)), BrevoMailer)

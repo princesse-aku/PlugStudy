@@ -70,6 +70,12 @@ function mockServer(overrides: Record<string, { status?: number; body?: unknown 
       calls.push(full);
       const path = full.replace("http://api.test", "").split("?")[0];
       const forced = overrides[path];
+      if (path.startsWith("/admin/auth/")) {
+        // Connexion par code : pas de jeton à ce stade.
+        if (forced) return { ok: (forced.status ?? 200) < 400, status: forced.status ?? 200, json: async () => forced.body ?? {} } as Response;
+        const body = path.endsWith("/verify") ? { token: "demo:equipe@plugstudy.test" } : { sent: true };
+        return { ok: true, status: path.endsWith("/verify") ? 200 : 202, json: async () => body } as Response;
+      }
       if (init?.headers?.Authorization !== "Bearer tok") return { ok: false, status: 401, json: async () => ({}) } as Response;
       if (forced) return { ok: (forced.status ?? 200) < 400, status: forced.status ?? 200, json: async () => forced.body ?? {}, blob: async () => new Blob(["x"]) } as Response;
       if (path.endsWith(".csv")) return { ok: true, status: 200, blob: async () => new Blob(["﻿Nom;E-mail"], { type: "text/csv" }) } as Response;
@@ -96,7 +102,6 @@ beforeEach(() => {
   window.URL.revokeObjectURL = vi.fn();
 });
 afterEach(() => {
-  window.history.pushState({}, "", "/");
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -128,18 +133,15 @@ describe("Administration : aides d'affichage", () => {
   });
 });
 
-describe("Admin : connexion par lien envoyé par e-mail (écran 39)", () => {
-  const sendLink = () => vi.spyOn(backend, "sendSignInLink").mockResolvedValue(undefined);
+describe("Admin : connexion par e-mail et code (écran 39)", () => {
+  const postedTo = (suffix: string) => {
+    const call = (vi.mocked(fetch).mock.calls as unknown as [string, { method?: string; body?: string }][]).find(([url, init]) => url.endsWith(suffix) && init?.method === "POST");
+    return call ? JSON.parse(call[1].body ?? "{}") : null;
+  };
 
-  async function askLink(user: ReturnType<typeof userEvent.setup>, email = "equipe@plugstudy.test") {
+  async function askCode(user: ReturnType<typeof userEvent.setup>, email = "equipe@plugstudy.test") {
     await user.type(await screen.findByLabelText("Adresse e-mail"), email);
-    await user.click(screen.getByRole("button", { name: "Recevoir mon lien" }));
-  }
-
-  function openedFromLink(address: string | null) {
-    // Le lien reçu par e-mail ramène sur la page avec ?demoLink=1 (mode démo).
-    window.history.pushState({}, "", "/admin/connexion?demoLink=1");
-    if (address) window.localStorage.setItem("plugstudy:admin:email", address);
+    await user.click(screen.getByRole("button", { name: "Recevoir mon code" }));
   }
 
   it("demande d'abord l'adresse e-mail, sans mot de passe", async () => {
@@ -147,86 +149,93 @@ describe("Admin : connexion par lien envoyé par e-mail (écran 39)", () => {
     wrap(<AdminConnexionPage />);
     expect(await screen.findByText("Espace administration")).toBeTruthy();
     expect(screen.getByText("Réservé à l’équipe PlugStudy.")).toBeTruthy();
-    expect(screen.getByText("Tu recevras un lien de connexion, sans mot de passe.")).toBeTruthy();
+    expect(screen.getByText("Tu recevras un code à 6 chiffres, sans mot de passe.")).toBeTruthy();
     expect(screen.queryByLabelText("Mot de passe")).toBeNull();
   });
 
   it("refuse une adresse mal écrite sans rien envoyer", async () => {
     mockServer();
-    const send = sendLink();
     const user = userEvent.setup();
     wrap(<AdminConnexionPage />);
-    await askLink(user, "pas-une-adresse");
+    await askCode(user, "pas-une-adresse");
     expect((await screen.findByRole("alert")).textContent).toContain("Écris ton adresse e-mail.");
-    expect(send).not.toHaveBeenCalled();
+    expect(postedTo("/admin/auth/code")).toBeNull();
   });
 
-  it("envoie le lien vers cette page et dit où le lire", async () => {
+  it("envoie le code puis demande les 6 chiffres, sans dire si l'adresse est administrateur", async () => {
     mockServer();
-    const send = sendLink();
     const user = userEvent.setup();
     wrap(<AdminConnexionPage />);
-    await askLink(user);
-    expect(await screen.findByText(/Un lien de connexion vient d’être envoyé à/)).toBeTruthy();
-    expect(send).toHaveBeenCalledWith("equipe@plugstudy.test", `${window.location.origin}/admin/connexion`);
-    expect(screen.getByText(/courriers indésirables/)).toBeTruthy();
-    expect(window.localStorage.getItem("plugstudy:admin:email")).toBe("equipe@plugstudy.test");
-    expect(screen.getByRole("button", { name: /Renvoyer le lien \(\d+ s\)/ }).hasAttribute("disabled")).toBe(true);
+    await askCode(user);
+    expect(await screen.findByLabelText("Code à 6 chiffres")).toBeTruthy();
+    expect(postedTo("/admin/auth/code")).toEqual({ email: "equipe@plugstudy.test" });
+    expect(screen.getByText(/est une adresse d’administrateur, un code à 6 chiffres vient d’y être envoyé/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Se connecter" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: /Renvoyer le code \(\d+ s\)/ }).hasAttribute("disabled")).toBe(true);
   });
 
-  it("affiche l'erreur quand l'envoi du lien échoue", async () => {
+  it("n'accepte que des chiffres, et connecte l'administrateur avec le bon code", async () => {
     mockServer();
-    vi.spyOn(backend, "sendSignInLink").mockRejectedValue(new Error("Trop de tentatives. Réessaie dans quelques minutes."));
     const user = userEvent.setup();
     wrap(<AdminConnexionPage />);
-    await askLink(user);
-    expect((await screen.findByRole("alert")).textContent).toContain("Trop de tentatives");
-    expect(screen.queryByText(/Un lien de connexion vient d’être envoyé/)).toBeNull();
-  });
-
-  it("permet de changer d'adresse", async () => {
-    mockServer();
-    sendLink();
-    const user = userEvent.setup();
-    wrap(<AdminConnexionPage />);
-    await askLink(user);
-    await user.click(await screen.findByRole("button", { name: "Changer d’adresse" }));
-    expect(await screen.findByLabelText("Adresse e-mail")).toBeTruthy();
-  });
-
-  it("ouvert depuis le lien sur le même appareil : connecte l'administrateur sans rien demander", async () => {
-    mockServer();
-    openedFromLink("equipe@plugstudy.test");
-    wrap(<AdminConnexionPage />);
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/admin"));
-    expect(JSON.parse(window.localStorage.getItem("plugstudy:demo:user") ?? "null")).toMatchObject({ email: "equipe@plugstudy.test" });
-    expect(window.localStorage.getItem("plugstudy:admin:email")).toBeNull(); // adresse oubliée une fois connecté
-  });
-
-  it("ouvert depuis un autre appareil : redemande l'adresse puis connecte", async () => {
-    mockServer();
-    openedFromLink(null);
-    const user = userEvent.setup();
-    wrap(<AdminConnexionPage />);
-    expect(await screen.findByText("Pour terminer, confirme l’adresse e-mail à laquelle le lien a été envoyé.")).toBeTruthy();
-    await user.type(screen.getByLabelText("Adresse e-mail"), "equipe@plugstudy.test");
+    await askCode(user);
+    const field = (await screen.findByLabelText("Code à 6 chiffres")) as HTMLInputElement;
+    await user.type(field, "12a3-4 56789");
+    expect(field.value).toBe("123456"); // lettres et espaces retirés, 6 chiffres au plus
     await user.click(screen.getByRole("button", { name: "Se connecter" }));
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/admin"));
+    expect(postedTo("/admin/auth/verify")).toEqual({ email: "equipe@plugstudy.test", code: "123456" });
+    expect(JSON.parse(window.localStorage.getItem("plugstudy:demo:user") ?? "null")).toMatchObject({ email: "equipe@plugstudy.test" }); // session ouverte
+  });
+
+  it("dit qu'un code est incorrect ou expiré et reste sur l'écran du code", async () => {
+    mockServer({ "/admin/auth/verify": { status: 401, body: { detail: "Code incorrect ou expiré." } } });
+    const user = userEvent.setup();
+    wrap(<AdminConnexionPage />);
+    await askCode(user);
+    await user.type(await screen.findByLabelText("Code à 6 chiffres"), "000000");
+    await user.click(screen.getByRole("button", { name: "Se connecter" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Code incorrect ou expiré.");
+    expect(router.replace).not.toHaveBeenCalledWith("/admin");
+    expect(window.localStorage.getItem("plugstudy:demo:user")).toBeNull();
   });
 
   it("déconnecte un compte qui n'a pas le rôle administrateur", async () => {
     mockServer({ "/admin/me": { status: 403 } });
-    openedFromLink("etudiant@exemple.com");
+    const user = userEvent.setup();
     wrap(<AdminConnexionPage />);
+    await askCode(user);
+    await user.type(await screen.findByLabelText("Code à 6 chiffres"), "123456");
+    await user.click(screen.getByRole("button", { name: "Se connecter" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Ce compte n’a pas accès à l’administration.");
     expect(router.replace).not.toHaveBeenCalledWith("/admin");
     await waitFor(() => expect(window.localStorage.getItem("plugstudy:demo:user")).toBeNull());
   });
 
-  it("dit que le serveur n'est pas branché quand l'accès ne peut pas être vérifié", async () => {
-    vi.stubEnv("NEXT_PUBLIC_API_URL", "");
-    openedFromLink("equipe@plugstudy.test");
+  it("affiche le message du serveur quand trop de codes sont demandés", async () => {
+    mockServer({ "/admin/auth/code": { status: 429, body: { detail: "Attends une minute avant de demander un nouveau code." } } });
+    const user = userEvent.setup();
     wrap(<AdminConnexionPage />);
+    await askCode(user);
+    expect((await screen.findByRole("alert")).textContent).toContain("Attends une minute avant de demander un nouveau code.");
+    expect(screen.queryByLabelText("Code à 6 chiffres")).toBeNull();
+  });
+
+  it("permet de changer d'adresse", async () => {
+    mockServer();
+    const user = userEvent.setup();
+    wrap(<AdminConnexionPage />);
+    await askCode(user);
+    await user.click(await screen.findByRole("button", { name: "Changer d’adresse" }));
+    expect(await screen.findByLabelText("Adresse e-mail")).toBeTruthy();
+    expect(screen.queryByLabelText("Code à 6 chiffres")).toBeNull();
+  });
+
+  it("dit que le serveur n'est pas branché", async () => {
+    vi.stubEnv("NEXT_PUBLIC_API_URL", "");
+    const user = userEvent.setup();
+    wrap(<AdminConnexionPage />);
+    await askCode(user);
     expect((await screen.findByRole("alert")).textContent).toContain("Le serveur n’est pas branché");
   });
 });

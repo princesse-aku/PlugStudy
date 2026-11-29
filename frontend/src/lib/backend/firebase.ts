@@ -3,9 +3,7 @@ import {
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
   deleteUser,
-  isSignInWithEmailLink,
-  sendSignInLinkToEmail,
-  signInWithEmailLink,
+  signInWithCustomToken,
   getAuth,
   onAuthStateChanged,
   signInWithEmailAndPassword,
@@ -153,29 +151,11 @@ export const firebaseBackend: Backend = {
     }
   },
 
-  async sendSignInLink(email, returnTo) {
+  async signInWithCustomToken(token) {
     try {
-      await sendSignInLinkToEmail(getAuth(app()), email, { url: returnTo, handleCodeInApp: true });
-    } catch (error) {
-      throw friendlyAuthError(error);
-    }
-  },
-
-  isSignInLink(url) {
-    return isFirebaseConfigured && isSignInWithEmailLink(getAuth(app()), url);
-  },
-
-  async signInWithLink(email, url) {
-    try {
-      const result = await signInWithEmailLink(getAuth(app()), email, url);
+      const result = await signInWithCustomToken(getAuth(app()), token);
       return toAppUser(result.user);
     } catch (error) {
-      if (error instanceof FirebaseError && (error.code === "auth/invalid-action-code" || error.code === "auth/expired-action-code")) {
-        throw new UserFacingError("Ce lien n’est plus valable. Demande-en un nouveau.");
-      }
-      if (error instanceof FirebaseError && error.code === "auth/invalid-email") {
-        throw new UserFacingError("Cette adresse n’est pas celle à laquelle le lien a été envoyé.");
-      }
       throw friendlyAuthError(error);
     }
   },
