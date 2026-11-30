@@ -288,6 +288,43 @@ describe("Admin : vue d'ensemble (écran 40)", () => {
   });
 });
 
+describe("Admin : bouton de thème clair et sombre", () => {
+  beforeEach(() => document.documentElement.removeAttribute("data-theme"));
+  afterEach(() => {
+    document.documentElement.removeAttribute("data-theme");
+    window.localStorage.removeItem("plugstudy:theme");
+  });
+
+  it("bascule entre clair et sombre en haut de la vue d'ensemble et garde le choix", async () => {
+    mockServer();
+    signIn();
+    const user = userEvent.setup();
+    wrap(<AdminVuePage />);
+    await screen.findByText("Utilisateurs inscrits");
+    await user.click(screen.getByRole("button", { name: "Passer au thème sombre" }));
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+    expect(window.localStorage.getItem("plugstudy:theme")).toBe("dark");
+    await user.click(screen.getByRole("button", { name: "Passer au thème clair" }));
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+    expect(window.localStorage.getItem("plugstudy:theme")).toBe("light");
+  });
+
+  it("montre le thème déjà choisi sur l'appareil", async () => {
+    mockServer();
+    signIn();
+    window.localStorage.setItem("plugstudy:theme", "dark");
+    wrap(<AdminVuePage />);
+    expect(await screen.findByRole("button", { name: "Passer au thème clair" })).toBeTruthy();
+  });
+
+  it("est présent sur les autres écrans d'administration aussi", async () => {
+    mockServer();
+    signIn();
+    wrap(<AdminRodiPage />);
+    expect(await screen.findByRole("button", { name: "Passer au thème sombre" })).toBeTruthy();
+  });
+});
+
 describe("Admin : utilisateurs (écran 41)", () => {
   it("liste les étudiants, filtre et pagine", async () => {
     mockServer();
