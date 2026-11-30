@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { configure, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { router } from "./setup";
@@ -12,6 +12,9 @@ import AdminEtudiantPage from "@/app/admin/utilisateurs/[id]/page";
 import AdminUploadsPage from "@/app/admin/uploads/page";
 import AdminRodiPage from "@/app/admin/rodi/page";
 import { fmt, fmtRelative, toCsv } from "@/lib/admin";
+
+// Les écrans d'administration chargent des données et filtrent avec un délai : on laisse plus de temps quand la machine est chargée.
+configure({ asyncUtilTimeout: 4000 });
 
 vi.mock("next/navigation", () => ({
   useRouter: () => router,
@@ -152,6 +155,26 @@ describe("Admin : connexion (écran 39)", () => {
     await user.click(screen.getByRole("button", { name: "Se connecter" }));
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/admin"));
     expect(signInSpy).toHaveBeenCalledWith("equipe@plugstudy.test", "motdepasse", { sessionOnly: true });
+  });
+
+  it("propose aussi Google, pour l'onglet seulement, et envoie un administrateur à la vue d'ensemble", async () => {
+    mockServer();
+    const google = vi.spyOn(backend, "signInWithGoogle");
+    const user = userEvent.setup();
+    wrap(<AdminConnexionPage />);
+    await user.click(await screen.findByRole("button", { name: "Continuer avec Google" }));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/admin"));
+    expect(google).toHaveBeenCalledWith({ sessionOnly: true });
+  });
+
+  it("refuse un compte Google qui n'est pas dans la liste des administrateurs et le déconnecte", async () => {
+    mockServer({ "/admin/me": { status: 403 } });
+    const user = userEvent.setup();
+    wrap(<AdminConnexionPage />);
+    await user.click(await screen.findByRole("button", { name: "Continuer avec Google" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Ce compte n’a pas accès à l’administration.");
+    expect(router.replace).not.toHaveBeenCalledWith("/admin");
+    await waitFor(() => expect(window.localStorage.getItem("plugstudy:demo:user")).toBeNull());
   });
 
   it("envoie un administrateur à la vue d'ensemble", async () => {

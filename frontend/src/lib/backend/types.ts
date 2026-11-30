@@ -9,7 +9,7 @@ export interface Backend {
   onAuthChange(callback: (user: AppUser | null) => void): () => void;
   /** `sessionOnly` : la session ne dure que le temps de l'onglet (administration). */
   signInWithEmail(email: string, password: string, options?: { sessionOnly?: boolean }): Promise<AppUser>;
-  signInWithGoogle(): Promise<AppUser>;
+  signInWithGoogle(options?: { sessionOnly?: boolean }): Promise<AppUser>;
   /** Crée le compte, enregistre le nom et envoie le lien de vérification. */
   signUpWithEmail(name: string, email: string, password: string): Promise<AppUser>;
   sendVerificationEmail(): Promise<void>;

@@ -12,11 +12,11 @@ import { AdminError, adminGet } from "@/lib/admin";
 /** Écran 39 · Admin : connexion. Réservée à l'équipe : le serveur vérifie le rôle administrateur après la connexion. */
 export default function AdminConnexionPage() {
   const router = useRouter();
-  const { ready, user, signInWithEmail, signOut } = useAuth();
+  const { ready, user, signInWithEmail, signInWithGoogle, signOut } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"email" | "google" | null>(null);
 
   // Déjà connecté et administrateur : on va directement à la vue d'ensemble.
   useEffect(() => {
@@ -30,16 +30,12 @@ export default function AdminConnexionPage() {
     };
   }, [ready, user, router]);
 
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!email.trim() || !password) {
-      setError("Écris ton adresse e-mail et ton mot de passe.");
-      return;
-    }
-    setBusy(true);
+  /** Connecte, puis demande au serveur si ce compte est administrateur : seules les adresses de la liste entrent, par n'importe quelle méthode. */
+  async function connect(kind: "email" | "google", signIn: () => Promise<void>) {
+    setBusy(kind);
     setError(null);
     try {
-      await signInWithEmail(email.trim(), password, { sessionOnly: true });
+      await signIn();
       await adminGet("/admin/me");
       router.replace("/admin");
     } catch (caught) {
@@ -49,8 +45,17 @@ export default function AdminConnexionPage() {
       } else {
         setError(caught instanceof Error ? caught.message : "Une erreur est survenue. Réessaie.");
       }
-      setBusy(false);
+      setBusy(null);
     }
+  }
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!email.trim() || !password) {
+      setError("Écris ton adresse e-mail et ton mot de passe.");
+      return;
+    }
+    void connect("email", () => signInWithEmail(email.trim(), password, { sessionOnly: true }));
   }
 
   const errorId = error ? "admin-connexion-erreur" : undefined;
@@ -92,8 +97,23 @@ export default function AdminConnexionPage() {
           </p>
         ) : null}
 
-        <Button type="submit" disabled={busy} aria-busy={busy}>
-          {busy ? "Connexion…" : "Se connecter"}
+        <Button type="submit" disabled={busy !== null} aria-busy={busy === "email"}>
+          {busy === "email" ? "Connexion…" : "Se connecter"}
+        </Button>
+
+        <div className="flex items-center gap-3 text-[13px] text-muted" aria-hidden="true">
+          <span className="h-px flex-1 bg-line" />
+          ou
+          <span className="h-px flex-1 bg-line" />
+        </div>
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={busy !== null}
+          aria-busy={busy === "google"}
+          onClick={() => void connect("google", () => signInWithGoogle({ sessionOnly: true }))}
+        >
+          {busy === "google" ? "Ouverture de Google…" : "Continuer avec Google"}
         </Button>
         <p className="flex items-center justify-center gap-2 text-center text-[13px] text-muted">
           <LockIcon size={16} />

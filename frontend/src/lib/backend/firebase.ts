@@ -77,6 +77,8 @@ function friendlyAuthError(error: unknown): Error {
         return new UserFacingError("La connexion avec Google a été annulée.");
       case "auth/popup-blocked":
         return new UserFacingError("Ton navigateur a bloqué la fenêtre Google. Autorise-la puis réessaie.");
+      case "auth/account-exists-with-different-credential":
+        return new UserFacingError("Un compte existe déjà avec cette adresse. Connecte-toi avec ton mot de passe.");
       case "auth/email-already-in-use":
         return new UserFacingError("Un compte existe déjà avec cette adresse. Connecte-toi.");
       case "auth/weak-password":
@@ -145,8 +147,10 @@ export const firebaseBackend: Backend = {
     }
   },
 
-  async signInWithGoogle() {
+  async signInWithGoogle(options) {
     try {
+      // Administration : session propre à l'onglet, comme avec le mot de passe.
+      if (options?.sessionOnly) await setPersistence(getAuth(app()), browserSessionPersistence);
       const result = await signInWithPopup(getAuth(app()), new GoogleAuthProvider());
       return toAppUser(result.user);
     } catch (error) {

@@ -12,7 +12,7 @@ interface AuthContextValue {
   profile: Profile | null;
   demo: boolean;
   signInWithEmail(email: string, password: string, options?: { sessionOnly?: boolean }): Promise<void>;
-  signInWithGoogle(): Promise<void>;
+  signInWithGoogle(options?: { sessionOnly?: boolean }): Promise<void>;
   signUpWithEmail(name: string, email: string, password: string): Promise<void>;
   resendVerification(): Promise<void>;
   /** Relit le compte ; renvoie true si l'adresse e-mail est confirmée. */
@@ -63,8 +63,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await backend.signInWithEmail(email, password, options);
   }, []);
 
-  const signInWithGoogle = useCallback(async () => {
-    await backend.signInWithGoogle();
+  const signInWithGoogle = useCallback(async (options?: { sessionOnly?: boolean }) => {
+    await backend.signInWithGoogle(options);
   }, []);
 
   const signUpWithEmail = useCallback(async (name: string, email: string, password: string) => {
