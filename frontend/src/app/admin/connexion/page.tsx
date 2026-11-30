@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+import { ThemeToggle } from "@/components/admin/ThemeToggle";
 import { Button } from "@/components/Button";
 import { Field, PasswordInput, TextInput } from "@/components/Field";
 import { LockIcon } from "@/components/Icons";
@@ -61,7 +62,10 @@ export default function AdminConnexionPage() {
   const errorId = error ? "admin-connexion-erreur" : undefined;
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-page px-5 py-12">
+    <main className="relative flex min-h-dvh items-center justify-center bg-page px-5 py-12">
+      <div className="absolute right-4 top-4">
+        <ThemeToggle />
+      </div>
       <form onSubmit={onSubmit} noValidate className="flex w-full max-w-[420px] flex-col gap-5 rounded-2xl border border-line bg-card p-8">
         <div className="flex flex-col items-center gap-3 text-center">
           <Logo width={200} />

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { Card, DataTable, ErrorNotice, ExportButton, Loading, Person, StatusBadge, cell } from "@/components/admin/AdminKit";
 import { Select, TextInput } from "@/components/Field";
@@ -38,10 +38,15 @@ export default function AdminUtilisateursPage() {
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
 
-  // La recherche part un instant après la dernière lettre tapée, et revient à la première page.
+  // La recherche part un instant après la dernière lettre tapée, et revient à la première page (seulement si le texte a changé :
+  // à l'ouverture de l'écran, rien n'est remis à zéro).
+  const lastQuery = useRef("");
   useEffect(() => {
+    const next = search.trim();
+    if (next === lastQuery.current) return;
     const timer = setTimeout(() => {
-      setQuery(search.trim());
+      lastQuery.current = next;
+      setQuery(next);
       setPage(1);
     }, 300);
     return () => clearTimeout(timer);

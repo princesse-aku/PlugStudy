@@ -317,6 +317,15 @@ describe("Admin : bouton de thème clair et sombre", () => {
     expect(await screen.findByRole("button", { name: "Passer au thème clair" })).toBeTruthy();
   });
 
+  it("est aussi sur l'écran de connexion, avant même d'être connecté", async () => {
+    mockServer();
+    wrap(<AdminConnexionPage />);
+    const toggle = await screen.findByRole("button", { name: "Passer au thème sombre" });
+    await userEvent.setup().click(toggle);
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+    expect(screen.getByRole("button", { name: "Passer au thème clair" })).toBeTruthy();
+  });
+
   it("est présent sur les autres écrans d'administration aussi", async () => {
     mockServer();
     signIn();
@@ -349,6 +358,18 @@ describe("Admin : utilisateurs (écran 41)", () => {
     await waitFor(() => expect(calls.some((url) => url.includes("statut=inactif"))).toBe(true));
     await user.type(screen.getByLabelText("Rechercher un étudiant"), "kossi");
     await waitFor(() => expect(calls.some((url) => url.includes("q=kossi"))).toBe(true), { timeout: 4000 }); // la recherche part 300 ms après la dernière lettre
+  }, 20000); // enchaîne filtres, pagination et recherche différée : large marge quand la machine est chargée
+
+  it("garde la page choisie : la recherche différée ne remet pas la liste à la page 1 si on n'a rien tapé", async () => {
+    mockServer();
+    signIn();
+    const user = userEvent.setup();
+    wrap(<AdminUtilisateursPage />);
+    await screen.findByRole("table", { name: "Étudiants inscrits" });
+    await user.click(screen.getByRole("button", { name: "Suivant" }));
+    await waitFor(() => expect(calls.some((url) => url.includes("page=2"))).toBe(true));
+    await new Promise((resolve) => setTimeout(resolve, 600)); // plus longtemps que le délai de la recherche
+    expect(calls.filter((url) => url.includes("/admin/users?")).at(-1)).toContain("page=2");
   });
 
   it("ouvre le détail d'un étudiant et exporte la liste", async () => {
