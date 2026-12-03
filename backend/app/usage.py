@@ -11,7 +11,7 @@ import logging
 import time
 from typing import Any
 
-from app.ai import AIClient, Role
+from app.ai import AIClient, AIError, Role
 from app.config import Settings
 from app.store import Store
 
@@ -44,6 +44,25 @@ def rodi_of(settings: Settings, model: str, tokens_in: int, tokens_out: int) -> 
     return round((tokens_in * rate[0] + tokens_out * rate[1]) / 1_000_000, 4)
 
 
+class QuotaExceeded(AIError):
+    """L'étudiant a atteint son plafond quotidien de jetons d'IA."""
+
+
+def quota_key(uid: str, now: float | None = None) -> tuple[str, str]:
+    day = time.strftime("%Y%m%d", time.gmtime(now if now is not None else time.time()))
+    return ("aiQuota", f"{uid}_{day}")
+
+
+def check_quota(store: Store, settings: Settings, uid: str) -> None:
+    """Refuse un nouvel appel à l'IA si l'étudiant a déjà dépensé son plafond du jour (compteur durable dans Firestore)."""
+    limit = settings.daily_token_limit
+    if limit <= 0:
+        return
+    doc = store.get(quota_key(uid))
+    if doc and doc.get("tokens", 0) >= limit:
+        raise QuotaExceeded("Plafond quotidien d'IA atteint.")
+
+
 class MeteredAI:
     """Enveloppe un client d'IA : chaque appel est consigné pour l'étudiant `uid`, sans garder son contenu."""
 
@@ -59,6 +78,10 @@ class MeteredAI:
         if not usage:
             return
         model, tokens_in, tokens_out = usage
+        try:
+            self._store.add_to(quota_key(self._uid), {"uid": self._uid}, {"tokens": tokens_in + tokens_out})
+        except Exception:  # noqa: BLE001
+            log.exception("compteur quotidien impossible")
         try:
             self._store.add(
                 COLLECTION,
@@ -76,12 +99,14 @@ class MeteredAI:
             log.exception("suivi de la consommation impossible")
 
     def complete_json(self, *, role: Role, system: str, user: str, max_tokens: int = 2000) -> dict[str, Any]:
+        check_quota(self._store, self._settings, self._uid)
         try:
             return self._inner.complete_json(role=role, system=system, user=user, max_tokens=max_tokens)
         finally:
             self._record(activity_of(system))  # un appel refusé ou tronqué a quand même coûté des jetons
 
     def embed(self, texts: list[str]) -> list[list[float]]:
+        check_quota(self._store, self._settings, self._uid)
         try:
             return self._inner.embed(texts)
         finally:

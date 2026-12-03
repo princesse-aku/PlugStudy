@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     rodium_model_strong: str = "anthropic/claude-haiku-5-5"  # extraction des notions, génération du quiz
     rodium_model_fast: str = "anthropic/claude-haiku-5-5"  # résumés et réponses de l'assistant
     rodium_model_embedding: str = "text-embedding-3-small"
+    # Modèle de secours (facultatif) : essayé quand le modèle principal est indisponible ou répond de façon inutilisable.
+    # Si le fallback a un autre tarif, l'ajouter aussi à RODI_RATES.
+    rodium_model_fallback: str = ""
     # Les embeddings ne servent qu'à l'assistant (caché dans le MVP) : désactivés pour gagner du temps et de l'argent.
     rodium_embeddings_enabled: bool = False
     rodium_timeout_seconds: float = 120.0
@@ -30,9 +33,13 @@ class Settings(BaseSettings):
 
     # Sécurité et limites.
     allowed_origins: str = "http://localhost:3000"  # séparées par des virgules
-    max_upload_mb: int = 100
+    max_upload_mb: int = 20  # même limite que le frontend (importProblem)
     min_text_chars: int = 200  # en dessous, le fichier est considéré comme illisible (PDF scanné, photo…)
     rate_limit_per_minute: int = 20
+    # Plafond de jetons d'IA par étudiant et par jour (UTC), compté dans Firestore (survit aux redémarrages) ; 0 = sans plafond.
+    daily_token_limit: int = 1_500_000
+    # Cours en préparation en même temps sur ce serveur (au-delà : « réessaie dans un instant »).
+    max_concurrent_processing: int = 3
 
     # Administration : adresses e-mail (séparées par des virgules) des comptes qui ont le rôle administrateur.
     # Le rôle se donne en ajoutant l'adresse ici (variable d'environnement sur Render), jamais depuis l'application.

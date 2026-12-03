@@ -54,10 +54,12 @@ export default function ConnexionPage() {
   const errorId = error ? "connexion-error" : undefined;
 
   return (
-    <Screen tone="white">
+    <Screen tone="white" entry>
       <DemoBanner />
       <header className="flex flex-col items-center gap-3 px-6 pt-7">
-        <Logo width={210} />
+        <span className="lg:hidden">
+          <Logo width={210} />
+        </span>
         <h1 className="text-center font-display text-[26px] font-bold leading-tight">{t("Connecte-toi pour commencer")}</h1>
       </header>
 

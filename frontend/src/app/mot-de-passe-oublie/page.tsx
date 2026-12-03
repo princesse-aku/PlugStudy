@@ -43,7 +43,7 @@ export default function MotDePasseOubliePage() {
   }
 
   return (
-    <Screen tone="white">
+    <Screen tone="white" entry>
       <DemoBanner />
       <header className="flex flex-col gap-2 px-6 pt-7">
         <Link href="/connexion" className="-ml-1 flex min-h-11 items-center self-start text-sm font-semibold text-deep">

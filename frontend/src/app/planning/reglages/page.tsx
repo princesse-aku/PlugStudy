@@ -40,7 +40,7 @@ function Reglages() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!enabled || !ok || !user) return <Screen />;
+  if (!enabled || !ok || !user) return <Screen nav="planning" />;
 
   // Seuls les cours prêts ont des notions à découper.
   const courses = all.filter((item) => item.status === "ready");
@@ -69,7 +69,7 @@ function Reglages() {
   }
 
   return (
-    <Screen>
+    <Screen nav="planning">
       <DemoBanner />
       <BackHeader href="/planning" title={t("Ton planning")} subtitle={t("Deux réglages, une seule fois.")} />
 
@@ -159,7 +159,7 @@ function Reglages() {
 
 export default function ReglagesPage() {
   return (
-    <Suspense fallback={<Screen />}>
+    <Suspense fallback={<Screen nav="planning" />}>
       <Reglages />
     </Suspense>
   );

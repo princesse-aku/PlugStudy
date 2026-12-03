@@ -16,9 +16,9 @@ import { useCourses } from "@/lib/use-courses";
 function Stat({ value, label, muted, progress }: { value: string; label: string; muted?: boolean; progress?: number }) {
   const { t } = useI18n();
   return (
-    <div className="flex min-h-[92px] flex-col gap-1 rounded-2xl border border-line bg-card px-3 py-3.5">
-      <div className={`font-display text-2xl font-bold leading-tight ${muted ? "text-muted" : ""}`}>{value}</div>
-      <div className="text-[13px] text-muted">{label}</div>
+    <div className="flex min-h-[92px] flex-col gap-1 rounded-2xl border border-line bg-card px-3 py-3.5 md:min-h-[116px] md:px-5 md:py-5">
+      <div className={`font-display text-2xl font-bold leading-tight md:text-[32px] ${muted ? "text-muted" : ""}`}>{value}</div>
+      <div className="text-[13px] text-muted md:text-sm">{label}</div>
       {progress !== undefined ? (
         <div className="mt-1">
           <ProgressBar value={progress} label={t("Progression globale")} />
@@ -69,13 +69,13 @@ export default function AccueilPage() {
 
   return (
     <AppShell active="accueil" fab={loaded && !empty ? "round" : undefined}>
-      <header className="flex flex-col gap-0.5 px-5 pb-2 pt-6">
-        <h1 className="font-display text-[26px] font-bold leading-tight">{t("Bonjour, {name}", { name: firstName(user) })}</h1>
+      <header className="flex flex-col gap-0.5 px-5 pb-2 pt-6 md:px-8 md:pt-9">
+        <h1 className="font-display text-[26px] font-bold leading-tight md:text-[32px]">{t("Bonjour, {name}", { name: firstName(user) })}</h1>
         <p className="text-[15px] text-muted">{empty ? t("Commençons par ton premier cours.") : t("Voici où tu en es.")}</p>
       </header>
 
-      <div className="flex flex-col gap-3 px-5 pt-2">
-        <div className="grid grid-cols-3 gap-2.5">
+      <div className="flex flex-col gap-3 px-5 pt-2 md:gap-5 md:px-8">
+        <div className="grid grid-cols-3 gap-2.5 md:gap-4">
           <Stat value={String(courses.length)} label={t("Cours")} muted={empty} />
           <Stat value={String(attempts.length)} label={t("Quiz faits")} muted={empty} />
           <Stat
@@ -92,7 +92,7 @@ export default function AccueilPage() {
           <>
             <section
               aria-label={t("Premier cours")}
-              className="flex flex-col items-center gap-3.5 rounded-[20px] border border-line bg-card px-5 py-6 text-center"
+              className="flex flex-col items-center gap-3.5 rounded-[20px] border border-line bg-card px-5 py-6 text-center md:mx-auto md:w-full md:max-w-[640px] md:py-10"
             >
               <span className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-pale text-pale2">
                 <UploadIcon size={34} />
@@ -103,19 +103,19 @@ export default function AccueilPage() {
               </p>
               <Link
                 href="/cours/ajouter"
-                className="flex min-h-[52px] w-full items-center justify-center rounded-[14px] bg-accent px-4 text-base font-semibold text-on-accent hover:bg-accent-hover"
+                className="flex min-h-[52px] w-full items-center justify-center rounded-[14px] bg-accent md:max-w-xs px-4 text-base font-semibold text-on-accent hover:bg-accent-hover"
               >
                 {t("Ajouter un cours")}
               </Link>
             </section>
-            <p className="rounded-[14px] bg-pale px-3.5 py-3 text-sm leading-relaxed text-pale2">
+            <p className="rounded-[14px] bg-pale px-3.5 py-3 text-sm leading-relaxed text-pale2 md:mx-auto md:max-w-[640px]">
               {t("Nous n’avons pas encore de cours types pour ta filière : ton premier fichier suffit pour commencer.")}
             </p>
           </>
         ) : null}
 
         {loaded && !empty ? (
-          <>
+          <div className="flex flex-col gap-3 md:gap-5 lg:grid lg:grid-cols-[1.5fr_1fr] lg:items-start lg:gap-6">
             {resume.length > 0 ? (
               <section aria-labelledby="reprendre" className="flex flex-col gap-3">
                 <div className="mt-1 flex items-baseline justify-between">
@@ -153,7 +153,7 @@ export default function AccueilPage() {
               </section>
             ) : null}
 
-            <section aria-labelledby="activite" className="flex flex-col gap-1">
+            <section aria-labelledby="activite" className="flex flex-col gap-1 lg:rounded-2xl lg:border lg:border-line lg:bg-card lg:p-5">
               <h2 id="activite" className="mb-2 mt-1 font-display text-lg font-bold">
                 {t("Activité récente")}
               </h2>
@@ -172,7 +172,7 @@ export default function AccueilPage() {
                 ))}
               </ul>
             </section>
-          </>
+          </div>
         ) : null}
       </div>
     </AppShell>

@@ -45,10 +45,10 @@ function Detail() {
   const [question, setQuestion] = useState("");
   const [seeding, setSeeding] = useState(false);
 
-  if (state.phase === "waiting") return <Screen app />;
+  if (state.phase === "waiting") return <Screen app nav="cours" />;
   if (state.phase === "missing") {
     return (
-      <Screen>
+      <Screen nav="cours">
         <header className="flex items-center gap-2 px-2 pb-2 pt-3">
           <Link href="/cours" aria-label={t("Retour")} className="flex h-11 w-11 items-center justify-center">
             <ChevronLeftIcon />
@@ -83,7 +83,7 @@ function Detail() {
   }
 
   return (
-    <Screen app>
+    <Screen app nav="cours">
       <DemoBanner />
       <header className="flex items-center gap-2 px-2 pb-2 pt-3">
         <Link href="/cours" aria-label={t("Retour")} className="flex h-11 w-11 shrink-0 items-center justify-center">
@@ -415,7 +415,7 @@ function Detail() {
 /** Écrans 14 à 17 · Détail du cours : en préparation, puis onglets Fiche, Quiz et IA. */
 export default function CoursDetailPage() {
   return (
-    <Suspense fallback={<Screen app />}>
+    <Suspense fallback={<Screen app nav="cours" />}>
       <Detail />
     </Suspense>
   );

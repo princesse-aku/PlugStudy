@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { ThemeToggle } from "@/components/admin/ThemeToggle";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { Button } from "@/components/Button";
 import { Field, PasswordInput, TextInput } from "@/components/Field";
 import { LockIcon } from "@/components/Icons";

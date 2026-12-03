@@ -29,8 +29,13 @@ const config: Config = {
       fontFamily: {
         sans: ["Inter", "system-ui", "sans-serif"],
         display: ["Poppins", "system-ui", "sans-serif"],
+        // Barre de navigation de la page d'accueil publique.
+        sauce: ['"Open Sauce Sans"', "system-ui", '"Segoe UI"', "sans-serif"],
       },
       keyframes: {
+        float: {
+          "50%": { translate: "0 -10px" },
+        },
         pop: {
           "0%": { opacity: "0", transform: "scale(.8)" },
           "60%": { opacity: "1", transform: "scale(1.04)" },
@@ -39,6 +44,7 @@ const config: Config = {
       },
       animation: {
         pop: "pop 1.2s ease-out both",
+        float: "float 5s ease-in-out infinite",
       },
     },
   },

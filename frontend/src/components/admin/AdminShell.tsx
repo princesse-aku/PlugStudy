@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
-import { ThemeToggle } from "@/components/admin/ThemeToggle";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { LogoutIcon } from "@/components/Icons";
 import { useAuth } from "@/lib/auth-context";
 import { useAdminAccess } from "@/lib/admin-access";

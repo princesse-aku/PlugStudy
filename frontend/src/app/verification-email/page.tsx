@@ -38,7 +38,7 @@ export default function VerificationEmailPage() {
     return () => window.clearTimeout(timer);
   }, [remaining]);
 
-  if (!ready || !user) return <Screen tone="white" />;
+  if (!ready || !user) return <Screen tone="white" entry />;
 
   async function onChecked() {
     setError(null);
@@ -79,7 +79,7 @@ export default function VerificationEmailPage() {
   }
 
   return (
-    <Screen tone="white">
+    <Screen tone="white" entry>
       <DemoBanner />
       <div className="flex flex-1 flex-col gap-4 px-6 pb-6 pt-16">
         <h1 className="font-display text-[26px] font-bold leading-tight">{t("Vérifie ta boîte mail")}</h1>

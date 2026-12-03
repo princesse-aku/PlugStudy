@@ -29,12 +29,12 @@ function Resultat() {
   const { attempts, loaded } = useAttempts(uid);
   const { items: notions } = useNotions(uid, id);
 
-  if (state.phase === "waiting" || !loaded) return <Screen />;
+  if (state.phase === "waiting" || !loaded) return <Screen nav="cours" />;
   const attempt = attempts.find((item) => item.id === tentative && item.courseId === id);
 
   if (!attempt || state.phase === "missing") {
     return (
-      <Screen>
+      <Screen nav="cours">
         <BackHeader href="/cours" title={t("Résultat du quiz")} />
         <Notice>{t("Ce résultat est introuvable.")}</Notice>
       </Screen>
@@ -96,7 +96,7 @@ function Resultat() {
   const advice = wrong.filter((answer) => answer.advice).slice(0, 3);
 
   return (
-    <Screen>
+    <Screen nav="cours">
       <DemoBanner />
       <BackHeader
         href={notionId ? `/cours/${id}/quiz?notion=${notionId}` : `/cours/${id}/quiz`}
@@ -201,7 +201,7 @@ function Resultat() {
 /** Écran 26 · Résultat du quiz : score, réponses justes et fausses, notion à revoir. */
 export default function ResultatPage() {
   return (
-    <Suspense fallback={<Screen />}>
+    <Suspense fallback={<Screen nav="cours" />}>
       <Resultat />
     </Suspense>
   );

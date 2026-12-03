@@ -70,7 +70,7 @@ function ProfilForm({ profile }: { profile: Profile }) {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3.5 px-5 pt-3">
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3.5 px-5 pt-3 md:grid md:grid-cols-2 md:gap-x-5 md:gap-y-4 md:px-8">
       <Field id="nom" label={t("Nom complet")} error={errors.nom ? t(errors.nom) : undefined}>
         <TextInput
           id="nom"
@@ -128,19 +128,21 @@ function ProfilForm({ profile }: { profile: Profile }) {
       />
 
       {errors.form ? (
-        <p role="alert" className="rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger">
+        <p role="alert" className="rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger md:col-span-2">
           {t(errors.form)}
         </p>
       ) : null}
       {saved ? (
-        <p role="status" className="rounded-xl bg-pale px-4 py-3 text-sm text-pale2">
+        <p role="status" className="rounded-xl bg-pale px-4 py-3 text-sm text-pale2 md:col-span-2">
           {t("Modifications enregistrées.")}
         </p>
       ) : null}
 
-      <Button type="submit" disabled={!dirty || saving} aria-busy={saving}>
-        {saving ? t("Enregistrement…") : t("Enregistrer les modifications")}
-      </Button>
+      <div className="md:col-span-2 md:max-w-xs">
+        <Button type="submit" disabled={!dirty || saving} aria-busy={saving}>
+          {saving ? t("Enregistrement…") : t("Enregistrer les modifications")}
+        </Button>
+      </div>
     </form>
   );
 }
@@ -153,11 +155,11 @@ export default function ProfilPage() {
 
   return (
     <AppShell active="profil">
-      <header className="px-5 pb-1 pt-6">
-        <h1 className="font-display text-[26px] font-bold leading-tight">{t("Profil")}</h1>
+      <header className="px-5 pb-1 pt-6 md:px-8 md:pt-9">
+        <h1 className="font-display text-[26px] font-bold leading-tight md:text-[32px]">{t("Profil")}</h1>
       </header>
 
-      <div className="flex items-center gap-4 px-5 pt-3">
+      <div className="flex items-center gap-4 px-5 pt-3 md:px-8">
         <div
           aria-hidden="true"
           className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full bg-pale font-display text-2xl font-bold text-pale2"
@@ -184,7 +186,7 @@ export default function ProfilPage() {
 
       <ThemeChoice />
 
-      <div className="flex flex-col gap-1 px-5 pt-5">
+      <div className="flex flex-col gap-1 px-5 pt-5 md:max-w-[520px] md:px-8">
         <button
           type="button"
           onClick={async () => {

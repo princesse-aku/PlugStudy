@@ -37,3 +37,10 @@ describe("Thème sombre", () => {
     expect(readFileSync(join(__dirname, "../public/logo-dark.png")).length).toBeGreaterThan(1000);
   });
 });
+
+describe("Thème par défaut", () => {
+  it("la page est claire dès le rendu serveur (avant tout choix de l'étudiant)", () => {
+    const layout = readFileSync(join(__dirname, "../src/app/layout.tsx"), "utf-8");
+    expect(layout).toMatch(/<html[^>]*data-theme="light"/);
+  });
+});

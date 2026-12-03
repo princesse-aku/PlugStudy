@@ -74,10 +74,10 @@ function Quiz() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uid, loaded, id, notions, wanted, chapter, part, round, lang]);
 
-  if (state.phase === "waiting") return <Screen />;
+  if (state.phase === "waiting") return <Screen nav="cours" />;
   if (state.phase === "missing") {
     return (
-      <Screen>
+      <Screen nav="cours">
         <BackHeader href="/cours" title={t("Cours introuvable")} />
         <Notice>{t("Ce cours n’existe pas ou a été supprimé.")}</Notice>
       </Screen>
@@ -92,7 +92,7 @@ function Quiz() {
   if (!wanted && !unit && loaded && !generalUnlocked(notions)) {
     const pending = pendingNotions(notions);
     return (
-      <Screen>
+      <Screen nav="cours">
         <BackHeader href={`/cours/${id}?onglet=quiz`} title={t("Quiz général")} subtitle={t("Verrouillé")} />
         <div className="flex flex-1 flex-col gap-3 px-5 pt-2">
           <section className="flex flex-col gap-2 rounded-[20px] border border-line bg-card p-4">
@@ -122,11 +122,11 @@ function Quiz() {
       </Screen>
     );
   }
-  if (questions === null) return <Screen />;
+  if (questions === null) return <Screen nav="cours" />;
   if (questions.length === 0) {
     const next = focus ? nextNotionId(notions, focus.id) : null;
     return (
-      <Screen>
+      <Screen nav="cours">
         <BackHeader href={back} title={title} subtitle={focus?.title} />
         <Notice>{focus ? t("Cette notion n’a pas encore de questions.") : t("Le quiz de ce cours n’est pas encore prêt.")}</Notice>
         {focus ? (
@@ -205,7 +205,7 @@ function Quiz() {
   }
 
   return (
-    <Screen>
+    <Screen nav="cours">
       <DemoBanner />
       <BackHeader href={back} title={title} subtitle={focus ? `${focus.title} · ${position}` : position} />
       <div className="px-5 pb-2">
@@ -336,7 +336,7 @@ function Quiz() {
 
 export default function QuizPage() {
   return (
-    <Suspense fallback={<Screen />}>
+    <Suspense fallback={<Screen nav="cours" />}>
       <Quiz />
     </Suspense>
   );

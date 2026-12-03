@@ -10,6 +10,7 @@ Règles de confiance (document de fonctionnalités) :
 from __future__ import annotations
 
 import random
+import re
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any, Callable, TypeVar
@@ -63,8 +64,16 @@ def _map(function: Callable[[T], R], items: list[T]) -> list[R]:
         return list(pool.map(function, items))
 
 
+_DELIMITERS = re.compile(r"</?\s*(cours|reponse)\s*>", re.IGNORECASE)
+
+
+def _clean(text: str) -> str:
+    """Retire les balises qui délimitent le texte non fiable : un cours ou une réponse ne peut pas « sortir » de sa zone."""
+    return _DELIMITERS.sub(" ", text)
+
+
 def _wrap(text: str) -> str:
-    return f"<cours>\n{text}\n</cours>"
+    return f"<cours>\n{_clean(text)}\n</cours>"
 
 
 # ---------- Résumé ----------
@@ -372,8 +381,8 @@ def answer_question(
     ai: AIClient, question: str, passages: list[dict[str, Any]], course_name: str, language: str = "fr"
 ) -> dict[str, Any]:
     """Réponse + source. `passages` : dicts avec text et source. Renvoie {"text", "source"|None}."""
-    numbered = "\n\n".join(f"Passage {i}: {p['text']}" for i, p in enumerate(passages, start=1))
-    user = f"Question : {question}\n\n<cours>\n{numbered}\n</cours>"
+    numbered = "\n\n".join(f"Passage {i}: {_clean(p['text'])}" for i, p in enumerate(passages, start=1))
+    user = f"Question : {_clean(question)}\n\n<cours>\n{numbered}\n</cours>"
     answer = ai.complete_json(role="fast", system=assistant_system(language), user=user, max_tokens=600)
     text = str(answer.get("answer", "")).strip()
     index = answer.get("passage")
@@ -406,7 +415,7 @@ def grade_system(language: str = "fr") -> str:
 def grade_written_answer(ai: AIClient, notion: dict[str, Any], answer: str, language: str = "fr") -> dict[str, Any]:
     """Corrige une réponse écrite d'après le passage de la notion. Renvoie {"correct": bool, "feedback": str}."""
     passage = f"{notion.get('title', '')}\n{notion_sheet(notion)}".strip()
-    user = f"<cours>\n{passage}\n</cours>\n\n<reponse>\n{answer.strip()[:1200]}\n</reponse>"
+    user = f"<cours>\n{_clean(passage)}\n</cours>\n\n<reponse>\n{_clean(answer.strip()[:1200])}\n</reponse>"
     reply = ai.complete_json(role="fast", system=grade_system(language), user=user, max_tokens=400)
     correct = reply.get("correct")
     if not isinstance(correct, bool):
@@ -426,7 +435,7 @@ def rephrase_system(language: str = "fr") -> str:
 
 def rephrase_questions(ai: AIClient, questions: list[dict[str, Any]], language: str = "fr") -> dict[str, str]:
     """Reformule le texte des questions. Renvoie {id de la question: nouveau texte} ; les questions ratées sont absentes."""
-    numbered = "\n".join(f"{i}. {q['text']}" for i, q in enumerate(questions, start=1))
+    numbered = "\n".join(f"{i}. {_clean(q['text'])}" for i, q in enumerate(questions, start=1))
     reply = ai.complete_json(role="fast", system=rephrase_system(language), user=f"<cours>\n{numbered}\n</cours>", max_tokens=1500)
     result: dict[str, str] = {}
     for item in reply.get("questions", []) if isinstance(reply.get("questions"), list) else []:

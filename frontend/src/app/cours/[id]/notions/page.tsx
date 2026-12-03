@@ -21,10 +21,10 @@ export default function NotionsPage() {
   const { items, loaded } = useNotions(state.phase === "ready" ? state.user.uid : undefined, id);
   const [all, setAll] = useState(false);
 
-  if (state.phase === "waiting") return <Screen />;
+  if (state.phase === "waiting") return <Screen nav="cours" />;
   if (state.phase === "missing") {
     return (
-      <Screen>
+      <Screen nav="cours">
         <BackHeader href="/cours" title={t("Cours introuvable")} />
         <Notice>{t("Ce cours n’existe pas ou a été supprimé.")}</Notice>
       </Screen>
@@ -36,7 +36,7 @@ export default function NotionsPage() {
   const shown = all ? ranked : ranked.slice(0, PREVIEW);
 
   return (
-    <Screen>
+    <Screen nav="cours">
       <DemoBanner />
       <BackHeader href={`/cours/${id}`} title={state.course.name} subtitle={t("Tout le cours · classées par importance")} />
 

@@ -26,4 +26,12 @@ describe("PWA", () => {
     expect(sw).toContain("/offline.html");
     expect(existsSync(join(process.cwd(), "public", "offline.html"))).toBe(true);
   });
+
+  it("tire la version de son cache du build, sans numéro écrit à la main", () => {
+    const sw = readFileSync(join(process.cwd(), "public", "sw.js"), "utf8");
+    expect(sw).toMatch(/searchParams\.get\("v"\)/);
+    expect(sw).not.toMatch(/VERSION = "plugstudy-v\d+"/);
+    const register = readFileSync(join(process.cwd(), "src", "components", "ServiceWorkerRegister.tsx"), "utf8");
+    expect(register).toContain("NEXT_PUBLIC_BUILD_ID");
+  });
 });

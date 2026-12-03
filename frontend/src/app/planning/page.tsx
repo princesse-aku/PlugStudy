@@ -165,7 +165,7 @@ function MonthView({
   const initials = weekdayInitials(lang);
   const list = upcoming(entries, today);
   return (
-    <div className="flex flex-col gap-3 px-5 pt-3">
+    <div className="flex flex-col gap-3 px-5 pt-3 md:px-8 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
       <section className="rounded-2xl border border-line bg-card p-3">
         <PeriodNav
           title={monthTitle(cursor, lang)}
@@ -201,8 +201,8 @@ function MonthView({
                         : "text-muted opacity-60";
                   const status = exam ? t("Jour d’examen") : mark === "done" ? t("Fait") : mark === "planned" ? t("Prévu") : "";
                   return (
-                    <td key={day.iso} className="h-11 align-top">
-                      <span className={`mx-auto flex h-7 w-7 items-center justify-center rounded-full text-[13px] ${look}`}>
+                    <td key={day.iso} className="h-11 align-top md:h-14">
+                      <span className={`mx-auto flex h-7 w-7 items-center justify-center rounded-full text-[13px] md:h-9 md:w-9 md:text-sm ${look}`}>
                         {Number(day.iso.slice(8))}
                         {status ? <span className="sr-only">{`, ${status}`}</span> : null}
                       </span>
@@ -235,6 +235,7 @@ function MonthView({
         </ul>
       </section>
 
+      <div className="flex flex-col gap-3">
       <h2 className="font-display text-lg font-bold">{t("Révisions prévues")}</h2>
       {list.length === 0 ? (
         <p className="rounded-2xl border border-line bg-card px-4 py-5 text-center text-[15px] leading-relaxed text-muted">
@@ -253,6 +254,7 @@ function MonthView({
           ))}
         </ul>
       )}
+      </div>
     </div>
   );
 }
@@ -359,7 +361,7 @@ function WeekView({
         ? t("{done} session faite sur {total}", progress)
         : t("{done} sessions faites sur {total}", progress);
   return (
-    <div className="flex flex-col gap-3 px-5 pt-3">
+    <div className="flex flex-col gap-3 px-5 pt-3 md:px-8">
       <PeriodNav
         title={weekTitle(mondayOf(cursor), lang)}
         subtitle={summary}
@@ -368,7 +370,7 @@ function WeekView({
         onPrevious={() => setCursor(addDays(cursor, -7))}
         onNext={() => setCursor(addDays(cursor, 7))}
       />
-      <ul className="flex flex-col gap-2.5">
+      <ul className="grid gap-2.5 lg:grid-cols-2">
         {days.flatMap((iso) => {
           const sessions = entriesOn(entries, iso);
           const exams = examsOn(plans, iso);
@@ -444,9 +446,9 @@ function Planning() {
 
   return (
     <>
-      <header className="flex items-start justify-between gap-3 px-5 pb-2 pt-6">
+      <header className="flex items-start justify-between gap-3 px-5 pb-2 pt-6 md:px-8 md:pt-9">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <h1 className="font-display text-[26px] font-bold leading-tight">{t("Planning")}</h1>
+          <h1 className="font-display text-[26px] font-bold leading-tight md:text-[32px]">{t("Planning")}</h1>
           {subtitle ? <p className="text-[13px] text-muted">{subtitle}</p> : null}
         </div>
         {focus ? (
@@ -457,7 +459,7 @@ function Planning() {
       </header>
 
       {loaded && plans.length === 0 ? (
-        <div className="flex flex-col gap-4 px-5 pt-3">
+        <div className="flex flex-col gap-4 px-5 pt-3 md:max-w-[640px] md:px-8">
           <p className="rounded-2xl border border-line bg-card px-4 py-5 text-center text-[15px] leading-relaxed text-muted">
             {t("Tu n’as pas encore de planning. Donne la date de ton examen et le temps que tu peux réviser par jour : nous découpons ton cours en sessions.")}
           </p>
@@ -467,7 +469,7 @@ function Planning() {
 
       {plans.length > 0 ? (
         <>
-          <div role="group" aria-label={t("Affichage du planning")} className="mx-5 mt-1 flex rounded-full bg-pale p-1">
+          <div role="group" aria-label={t("Affichage du planning")} className="mx-5 mt-1 flex rounded-full bg-pale p-1 md:mx-8 md:max-w-xs">
             {modes.map((mode) => (
               <Link
                 key={mode.id}
@@ -483,7 +485,7 @@ function Planning() {
           </div>
 
           {error ? (
-            <p role="alert" className="mx-5 mt-3 rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger">
+            <p role="alert" className="mx-5 mt-3 rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger md:mx-8">
               {error}
             </p>
           ) : null}

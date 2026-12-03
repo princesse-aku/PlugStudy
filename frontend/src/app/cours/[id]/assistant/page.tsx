@@ -67,10 +67,10 @@ function Assistant() {
     end.current?.scrollIntoView?.({ block: "end" });
   }, [messages.length]);
 
-  if (!enabled || state.phase === "waiting") return <Screen app />;
+  if (!enabled || state.phase === "waiting") return <Screen app nav="cours" />;
   if (state.phase === "missing") {
     return (
-      <Screen>
+      <Screen nav="cours">
         <BackHeader href="/cours" title="Cours introuvable" />
         <Notice>Ce cours n’existe pas ou a été supprimé.</Notice>
       </Screen>
@@ -116,7 +116,7 @@ function Assistant() {
   }
 
   return (
-    <Screen app>
+    <Screen app nav="cours">
       <DemoBanner />
       <header className="flex items-center gap-2 border-b border-line bg-card px-2 pb-2.5 pt-3">
         <Link href={`/cours/${id}`} aria-label="Retour" className="flex h-11 w-11 shrink-0 items-center justify-center">
@@ -232,7 +232,7 @@ function Assistant() {
 /** Écran 21 · Assistant : une conversation par cours, réponses tirées uniquement de ce cours, avec la source. */
 export default function AssistantPage() {
   return (
-    <Suspense fallback={<Screen app />}>
+    <Suspense fallback={<Screen app nav="cours" />}>
       <Assistant />
     </Suspense>
   );

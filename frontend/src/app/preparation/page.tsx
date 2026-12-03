@@ -74,12 +74,12 @@ export default function PreparationPage() {
     };
   }, [ready, profile]);
 
-  if (!ready || !profile) return <Screen />;
+  if (!ready || !profile) return <Screen entry />;
 
   const progress = phase === 0 ? 33 : phase === 1 ? 66 : 100;
 
   return (
-    <Screen>
+    <Screen entry>
       <div className="flex flex-1 flex-col gap-5 px-6 pt-16">
         <h1 className="font-display text-[28px] font-bold leading-tight">{t("Ton espace se prépare")}</h1>
         <p className="text-[15px] text-muted">

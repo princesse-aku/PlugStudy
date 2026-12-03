@@ -2,7 +2,8 @@
  * - pages visitées : réseau d'abord, copie en cache si le réseau échoue, sinon /offline.html
  * - fichiers /_next/static, icônes, logo : cache d'abord (les noms changent à chaque version)
  * Les appels à Firebase (autre domaine) ne passent jamais par ici. */
-const VERSION = "plugstudy-v3";
+// La version vient de l'adresse d'enregistrement (/sw.js?v=<build>) : chaque build change les caches sans rien éditer ici.
+const VERSION = `plugstudy-${new URL(self.location.href).searchParams.get("v") || "dev"}`;
 const PAGES = `${VERSION}-pages`;
 const ASSETS = `${VERSION}-assets`;
 const OFFLINE_URL = "/offline.html";

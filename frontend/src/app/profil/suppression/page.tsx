@@ -31,7 +31,7 @@ export default function SuppressionComptePage() {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!enabled || !ok || !user) return <Screen />;
+  if (!enabled || !ok || !user) return <Screen nav="profil" />;
 
   const word = t("SUPPRIMER");
   const confirmed = typed.trim().toLocaleUpperCase() === word;
@@ -52,7 +52,7 @@ export default function SuppressionComptePage() {
   }
 
   return (
-    <Screen>
+    <Screen nav="profil">
       <DemoBanner />
       <BackHeader href="/profil" title={t("Supprimer mon compte")} />
       <form onSubmit={onSubmit} noValidate className="flex flex-1 flex-col gap-4 px-5 pt-2">

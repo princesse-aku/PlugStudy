@@ -32,8 +32,8 @@ function MesCours() {
 
   return (
     <>
-      <header className="flex flex-col gap-0.5 px-5 pb-2 pt-6">
-        <h1 className="font-display text-[26px] font-bold leading-tight">{t("Mes cours")}</h1>
+      <header className="flex flex-col gap-0.5 px-5 pb-2 pt-6 md:px-8 md:pt-9">
+        <h1 className="font-display text-[26px] font-bold leading-tight md:text-[32px]">{t("Mes cours")}</h1>
         <p className="text-[15px] text-muted">
           {counts.done > 1
             ? t("{n} cours · {done} terminés", { n: counts.all, done: counts.done })
@@ -41,7 +41,7 @@ function MesCours() {
         </p>
       </header>
 
-      <div role="group" aria-label={t("Filtrer les cours")} className="flex gap-2 px-5 py-1">
+      <div role="group" aria-label={t("Filtrer les cours")} className="flex gap-2 px-5 py-1 md:px-8">
         {tabs.map((tab) => {
           const on = tab.id === filter;
           return (
@@ -60,9 +60,9 @@ function MesCours() {
         })}
       </div>
 
-      <div className="flex flex-col gap-2.5 px-5 pt-2">
+      <div className="grid gap-2.5 px-5 pt-2 md:grid-cols-2 md:gap-4 md:px-8 xl:grid-cols-3">
         {failed.map((course) => (
-          <div key={course.id} role="alert" className="flex flex-col gap-2 rounded-[14px] border border-danger bg-card px-3.5 py-3 text-sm leading-snug">
+          <div key={course.id} role="alert" className="flex flex-col gap-2 rounded-[14px] border border-danger bg-card px-3.5 py-3 text-sm leading-snug md:col-span-full">
             <p className="font-bold text-danger">
               {t("« {name} » n’a pas pu être préparé.", { name: course.name })}
             </p>
@@ -87,7 +87,7 @@ function MesCours() {
         {added && failed.length === 0 ? (
           <p
             role="status"
-            className="flex items-start gap-2.5 rounded-[14px] bg-pale px-3.5 py-3 text-sm leading-snug text-pale2"
+            className="flex items-start gap-2.5 rounded-[14px] bg-pale px-3.5 py-3 text-sm leading-snug text-pale2 md:col-span-full"
           >
             <span className="mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent">
               <CheckIcon size={16} />
@@ -103,7 +103,7 @@ function MesCours() {
         ))}
 
         {loaded && visible.length === 0 ? (
-          <p className="rounded-2xl border border-line bg-card px-4 py-5 text-center text-[15px] leading-relaxed text-muted">
+          <p className="rounded-2xl border border-line bg-card px-4 py-5 text-center text-[15px] leading-relaxed text-muted md:col-span-full">
             {counts.all === 0
               ? t("Tu n’as pas encore de cours. Ajoute ton premier fichier pour commencer.")
               : t("Aucun cours dans cette liste.")}

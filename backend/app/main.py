@@ -30,7 +30,7 @@ from app.pipeline import process_course
 from app.recovery import recover_in_background
 from app.retrieval import top_by_embedding, top_by_words
 from app.store import Store, course_path
-from app.usage import MeteredAI
+from app.usage import MeteredAI, QuotaExceeded, check_quota
 
 COURSE_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 PROCESSING_LOCK_SECONDS = 600  # un cours en cours de traitement ne peut pas être renvoyé avant 10 minutes
@@ -114,6 +114,37 @@ def _valid_course_id(course_id: str) -> str:
     return course_id
 
 
+_slots_lock = threading.Lock()
+_active_jobs = 0
+
+
+def _reserve_slot(maximum: int) -> bool:
+    """Réserve une place de préparation (au plus `maximum` cours en même temps sur ce serveur)."""
+    global _active_jobs
+    with _slots_lock:
+        if maximum > 0 and _active_jobs >= maximum:
+            return False
+        _active_jobs += 1
+        return True
+
+
+def _release_slot() -> None:
+    global _active_jobs
+    with _slots_lock:
+        _active_jobs = max(0, _active_jobs - 1)
+
+
+def _run_course(*args) -> None:
+    try:
+        process_course(*args)
+    finally:
+        _release_slot()
+
+
+def _quota_message() -> str:
+    return "Tu as atteint ta limite d'IA pour aujourd'hui. Réessaie demain."
+
+
 @app.post("/courses/{course_id}/process", status_code=status.HTTP_202_ACCEPTED)
 async def process(
     course_id: str,
@@ -135,17 +166,31 @@ async def process(
     if course.get("status") == "preparing" and isinstance(started, (int, float)) and time.time() - started < PROCESSING_LOCK_SECONDS:
         raise HTTPException(status.HTTP_409_CONFLICT, "Ce cours est déjà en préparation.")
 
+    try:
+        check_quota(store, settings, uid)
+    except QuotaExceeded:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, _quota_message()) from None
+    if not _reserve_slot(settings.max_concurrent_processing):
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Beaucoup de cours sont en préparation. Réessaie dans quelques minutes.")
+
     filename = (file.filename or "").strip()
     if extension_of(filename) not in ALLOWED_EXTENSIONS:
+        _release_slot()
         raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "Format non pris en charge. Choisis un PDF, DOCX, PPTX ou TXT.")
-    data = await file.read(settings.max_upload_bytes + 1)
+    try:
+        data = await file.read(settings.max_upload_bytes + 1)
+    except Exception:
+        _release_slot()
+        raise
     if not data:
+        _release_slot()
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Le fichier est vide.")
     if len(data) > settings.max_upload_bytes:
+        _release_slot()
         raise HTTPException(413, f"Le fichier dépasse {settings.max_upload_mb} Mo.")
 
     store.set(course_path(uid, course_id), {"processingStartedAt": time.time()}, merge=True)
-    background.add_task(process_course, store, ai, settings, uid, course_id, filename, data, "en" if language == "en" else "fr")
+    background.add_task(_run_course, store, ai, settings, uid, course_id, filename, data, "en" if language == "en" else "fr")
     return {"status": "processing"}
 
 
@@ -180,6 +225,8 @@ def assistant(
             return AssistantReply(text=not_found_message(name, "en" if course.get("language") == "en" else "fr"))
         language = "en" if course.get("language") == "en" else "fr"
         reply = answer_question(ai, question, passages, name, language)
+    except QuotaExceeded:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, _quota_message()) from None
     except AIError:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "L'assistant est momentanément indisponible.") from None
     return AssistantReply(**reply)
@@ -207,6 +254,8 @@ def grade(
     ai = MeteredAI(ai, store, settings, uid)
     try:
         reply = grade_written_answer(ai, notion, body.answer, "en" if course.get("language") == "en" else "fr")
+    except QuotaExceeded:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, _quota_message()) from None
     except AIError:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "La correction est momentanément indisponible.") from None
     return GradeReply(**reply)
@@ -238,6 +287,8 @@ def rephrase(
     ai = MeteredAI(ai, store, settings, uid)
     try:
         texts = rephrase_questions(ai, questions, "en" if course.get("language") == "en" else "fr")
+    except QuotaExceeded:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, _quota_message()) from None
     except AIError:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "La reformulation est momentanément indisponible.") from None
     return RephraseReply(texts=texts)

@@ -3,31 +3,21 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { DemoBanner } from "@/components/DemoBanner";
-import { BarsIcon, BookIcon, CalendarIcon, HomeIcon, PlusIcon, UserIcon } from "@/components/Icons";
+import { PlusIcon } from "@/components/Icons";
 import { Screen } from "@/components/Screen";
+import { NAV_ITEMS, Sidebar, type NavItem } from "@/components/Sidebar";
 import { useRequireStudent } from "@/lib/auth-context";
-import { features } from "@/lib/features";
 import { useI18n } from "@/lib/i18n";
+import { DESKTOP_QUERY, useMediaQuery, WIDE_QUERY } from "@/lib/use-media";
 
-export type NavItem = "accueil" | "cours" | "planning" | "suivi" | "profil";
+export type { NavItem } from "@/components/Sidebar";
 
-const ALL_ITEMS: { id: NavItem; label: string; href: string; Icon: typeof HomeIcon }[] = [
-  { id: "accueil", label: "Accueil", href: "/accueil", Icon: HomeIcon },
-  { id: "cours", label: "Cours", href: "/cours", Icon: BookIcon },
-  { id: "planning", label: "Planning", href: "/planning", Icon: CalendarIcon },
-  { id: "suivi", label: "Suivi", href: "/suivi", Icon: BarsIcon },
-  { id: "profil", label: "Profil", href: "/profil", Icon: UserIcon },
-];
-
-/** Les entrées visibles : Planning et Suivi sont cachés dans le MVP (voir lib/features.ts). */
-const ITEMS = ALL_ITEMS.filter((item) => (item.id === "planning" ? features.planning : item.id === "suivi" ? features.suivi : true));
-
-/** Barre du bas : Accueil, Cours, Profil (et Planning, Suivi quand ils sont rallumés). */
+/** Barre du bas (téléphone) : Accueil, Cours, Profil (et Planning, Suivi quand ils sont rallumés). */
 export function BottomNav({ active }: { active: NavItem }) {
   const { t } = useI18n();
   return (
     <nav aria-label={t("Navigation principale")} className="flex border-t border-line bg-card px-3 pb-2.5 pt-1.5">
-      {ITEMS.map(({ id, label, href, Icon }) => {
+      {NAV_ITEMS.map(({ id, label, href, Icon }) => {
         const on = id === active;
         return (
           <Link
@@ -47,9 +37,12 @@ export function BottomNav({ active }: { active: NavItem }) {
 }
 
 /**
- * Cadre des écrans de l'application : zone qui défile, barre du bas, et bouton « Ajouter un cours »
- * (rond sur l'accueil, avec texte sur la liste des cours). Il renvoie aussi l'étudiant vers la connexion,
- * la vérification de l'e-mail ou l'onboarding si besoin.
+ * Cadre des écrans de l'application.
+ * - Téléphone : une zone qui défile, la barre du bas et le bouton « Ajouter un cours » (rond sur l'accueil, avec texte
+ *   sur la liste des cours).
+ * - Tablette et ordinateur (dès 768 px) : barre latérale à gauche et contenu sur toute la largeur restante (1120 px au plus) ;
+ *   « Ajouter un cours » est dans la barre latérale.
+ * Il renvoie aussi l'étudiant vers la connexion, la vérification de l'e-mail ou l'onboarding si besoin.
  */
 export function AppShell({
   active,
@@ -62,6 +55,22 @@ export function AppShell({
 }) {
   const { ok } = useRequireStudent();
   const { t } = useI18n();
+  const wide = useMediaQuery(WIDE_QUERY);
+  const desktop = useMediaQuery(DESKTOP_QUERY);
+
+  if (wide) {
+    if (!ok) return <div className="min-h-dvh bg-page" />;
+    return (
+      <div className="flex min-h-dvh bg-page">
+        <Sidebar active={active} expanded={desktop} />
+        <main className="min-w-0 flex-1">
+          <DemoBanner />
+          <div className="mx-auto w-full max-w-[1120px] pb-12">{children}</div>
+        </main>
+      </div>
+    );
+  }
+
   if (!ok) return <Screen app />;
 
   return (

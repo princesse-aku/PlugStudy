@@ -84,7 +84,17 @@ class RodiumClient:
 
     def complete_json(self, *, role: Role, system: str, user: str, max_tokens: int = 2000) -> dict[str, Any]:
         self._local.usage = None
-        model = self._settings.rodium_model_strong if role == "strong" else self._settings.rodium_model_fast
+        primary = self._settings.rodium_model_strong if role == "strong" else self._settings.rodium_model_fast
+        fallback = self._settings.rodium_model_fallback.strip()
+        try:
+            return self._complete(primary, system, user, max_tokens)
+        except AIError:
+            # Modèle indisponible, réponse vide, tronquée ou illisible : un second modèle prend le relais (s'il est réglé).
+            if not fallback or fallback == primary:
+                raise
+            return self._complete(fallback, system, user, max_tokens)
+
+    def _complete(self, model: str, system: str, user: str, max_tokens: int) -> dict[str, Any]:
         params: dict[str, Any] = {
             "model": model,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],

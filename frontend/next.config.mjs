@@ -1,6 +1,11 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Next 16 écrirait un AGENTS.md dans le dépôt à chaque `next dev` : inutile ici.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
+  // Change à chaque build : le service worker (public/sw.js) en tire sa version de cache.
+  env: { NEXT_PUBLIC_BUILD_ID: String(Date.now()) },
   async headers() {
     return [
       {

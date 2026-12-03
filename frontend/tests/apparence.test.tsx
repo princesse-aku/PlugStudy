@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { router } from "./setup";
 import { AuthProvider } from "@/lib/auth-context";
 import ProfilPage from "@/app/profil/page";
-import { THEME_BOOT_SCRIPT, THEME_KEY, applyTheme, isTheme, readTheme, saveTheme } from "@/lib/theme";
+import { DEFAULT_THEME, THEME_BOOT_SCRIPT, THEME_KEY, applyTheme, isTheme, readTheme, saveTheme } from "@/lib/theme";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => router,
@@ -24,22 +24,24 @@ beforeEach(() => root().removeAttribute("data-theme"));
 afterEach(() => root().removeAttribute("data-theme"));
 
 describe("Choix de l'apparence : logique", () => {
-  it("lit « automatique » quand rien n'est gardé ou que la valeur est inconnue", () => {
-    expect(readTheme()).toBe("auto");
+  it("le thème par défaut est le clair : rien de gardé, valeur inconnue", () => {
+    expect(DEFAULT_THEME).toBe("light");
+    expect(readTheme()).toBe("light");
     window.localStorage.setItem(THEME_KEY, "violet");
-    expect(readTheme()).toBe("auto");
+    expect(readTheme()).toBe("light");
     expect(isTheme("dark")).toBe(true);
     expect(isTheme("violet")).toBe(false);
   });
 
-  it("garde le sombre ou le clair, et oublie le choix en revenant à automatique", () => {
+  it("garde le sombre, le clair et aussi « automatique » (sinon le clair par défaut reprendrait)", () => {
     saveTheme("dark");
     expect(window.localStorage.getItem(THEME_KEY)).toBe("dark");
     expect(root().getAttribute("data-theme")).toBe("dark");
     saveTheme("light");
     expect(root().getAttribute("data-theme")).toBe("light");
     saveTheme("auto");
-    expect(window.localStorage.getItem(THEME_KEY)).toBeNull();
+    expect(window.localStorage.getItem(THEME_KEY)).toBe("auto");
+    expect(readTheme()).toBe("auto");
     expect(root().hasAttribute("data-theme")).toBe(false);
   });
 
@@ -50,25 +52,35 @@ describe("Choix de l'apparence : logique", () => {
     expect(root().hasAttribute("data-theme")).toBe(false);
   });
 
-  it("le script de démarrage remet le thème choisi avant l'affichage, et ignore une valeur inconnue", () => {
+  it("le script de démarrage met le clair par défaut, et remet le sombre ou l'automatique choisis", () => {
+    // premier passage : rien de gardé → clair
+    new Function(THEME_BOOT_SCRIPT)();
+    expect(root().getAttribute("data-theme")).toBe("light");
+
     window.localStorage.setItem(THEME_KEY, "dark");
     new Function(THEME_BOOT_SCRIPT)();
     expect(root().getAttribute("data-theme")).toBe("dark");
-    root().removeAttribute("data-theme");
-    window.localStorage.setItem(THEME_KEY, "violet");
+
+    window.localStorage.setItem(THEME_KEY, "auto");
     new Function(THEME_BOOT_SCRIPT)();
     expect(root().hasAttribute("data-theme")).toBe(false);
+
+    // valeur inconnue → clair
+    window.localStorage.setItem(THEME_KEY, "violet");
+    new Function(THEME_BOOT_SCRIPT)();
+    expect(root().getAttribute("data-theme")).toBe("light");
   });
 });
 
 describe("Profil : apparence", () => {
-  it("propose Automatique, Clair et Sombre, et change l'apparence tout de suite", async () => {
+  it("propose Clair (choisi au départ), Sombre et Automatique, et change l'apparence tout de suite", async () => {
     seed();
     const user = userEvent.setup();
     render(<AuthProvider><ProfilPage /></AuthProvider>);
     const group = await screen.findByRole("group", { name: "Apparence" });
     expect(group).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Automatique" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Clair" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Automatique" }).getAttribute("aria-pressed")).toBe("false");
 
     await user.click(screen.getByRole("button", { name: "Sombre" }));
     expect(root().getAttribute("data-theme")).toBe("dark");
@@ -80,7 +92,7 @@ describe("Profil : apparence", () => {
 
     await user.click(screen.getByRole("button", { name: "Automatique" }));
     expect(root().hasAttribute("data-theme")).toBe(false);
-    expect(window.localStorage.getItem(THEME_KEY)).toBeNull();
+    expect(window.localStorage.getItem(THEME_KEY)).toBe("auto");
   });
 
   it("montre le choix déjà gardé sur l'appareil", async () => {

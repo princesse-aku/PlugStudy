@@ -26,10 +26,10 @@ function Seance() {
   const [chosen, setChosen] = useState<number | null>(null);
   const [reported, setReported] = useState<Set<string>>(new Set());
 
-  if (state.phase === "waiting") return <Screen />;
+  if (state.phase === "waiting") return <Screen nav="cours" />;
   if (state.phase === "missing") {
     return (
-      <Screen>
+      <Screen nav="cours">
         <BackHeader href="/cours" title={t("Cours introuvable")} />
         <Notice>{t("Ce cours n’existe pas ou a été supprimé.")}</Notice>
       </Screen>
@@ -58,18 +58,18 @@ function Seance() {
 
   if (loaded && !notion) {
     return (
-      <Screen>
+      <Screen nav="cours">
         <BackHeader href={`/cours/${id}`} title={course.name} />
         <Notice>{t("Les notions de ce cours ne sont pas encore prêtes.")}</Notice>
       </Screen>
     );
   }
-  if (!notion) return <Screen />;
+  if (!notion) return <Screen nav="cours" />;
 
   const isReported = reported.has(notion.id);
 
   return (
-    <Screen>
+    <Screen nav="cours">
       <DemoBanner />
       <BackHeader href={`/cours/${id}`} title={course.name} subtitle={t("Notion {n} sur {total}", { n: index + 1, total: notions.length })} />
       <div className="px-5 pb-2">
@@ -186,7 +186,7 @@ function Seance() {
 /** Écran 19 · Séance de révision : une notion à la fois, l'extrait du cours, sa source, une explication simple. */
 export default function SeancePage() {
   return (
-    <Suspense fallback={<Screen />}>
+    <Suspense fallback={<Screen nav="cours" />}>
       <Seance />
     </Suspense>
   );

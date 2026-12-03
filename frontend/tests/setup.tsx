@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("next/image", () => ({
   // eslint-disable-next-line @next/next/no-img-element
-  default: ({ priority, ...props }: Record<string, unknown>) => <img alt="" {...props} />,
+  default: ({ priority, fill, ...props }: Record<string, unknown>) => <img alt="" data-fill={fill ? "true" : undefined} {...props} />,
 }));
 
 afterEach(() => {

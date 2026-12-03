@@ -79,7 +79,7 @@ export default function AjouterCoursPage() {
   const [dragging, setDragging] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  if (!ok || !user) return <Screen />;
+  if (!ok || !user) return <Screen nav="cours" />;
   const nomHint = t("Nom proposé d’après le fichier. Tu peux le changer.");
 
   function choose(picked: File | undefined) {
@@ -156,7 +156,7 @@ export default function AjouterCoursPage() {
   );
 
   return (
-    <Screen>
+    <Screen nav="cours">
       <DemoBanner />
       <form onSubmit={onSubmit} noValidate className="flex flex-1 flex-col">
         <header className="flex items-center gap-2 px-2 pb-2 pt-3">

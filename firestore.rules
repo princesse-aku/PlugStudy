@@ -19,12 +19,76 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    match /users/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
 
-      match /{document=**} {
-        allow read, write: if request.auth != null && request.auth.uid == uid;
+    // Champs que seul le backend (SDK Admin) écrit : le client ne peut ni les créer ni les modifier.
+    function backendFields() {
+      return ['summary', 'prepStep', 'outline', 'chunks', 'errorReason'];
+    }
+
+    match /users/{uid} {
+      // Profil de l'étudiant. La suppression passe par le backend (DELETE /account).
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid);
+
+      match /courses/{courseId} {
+        allow read: if isOwner(uid);
+
+        // Un nouveau cours démarre « en préparation » : ni résumé, ni validation, ni état écrits à la main.
+        allow create: if isOwner(uid)
+          && request.resource.data.status == 'preparing'
+          && request.resource.data.progress == 0
+          && !request.resource.data.keys().hasAny(backendFields())
+          && !('validated' in request.resource.data.keys());
+
+        // Le client ne touche qu'à sa progression et à son planning ; le seul état qu'il écrit est l'échec de l'envoi du fichier.
+        allow update: if isOwner(uid)
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['progress', 'lastStudiedAt', 'validated', 'examDate', 'studyMinutes', 'dismissed', 'status', 'errorReason'])
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['status', 'errorReason'])
+              || (resource.data.status == 'preparing'
+                  && request.resource.data.status == 'error'
+                  && request.resource.data.errorReason == 'upload'));
+
+        // Notions et questions viennent de l'IA : lecture seule, sauf la maîtrise et la validation des notions.
+        match /notions/{notionId} {
+          allow read: if isOwner(uid);
+          allow update: if isOwner(uid)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mastery', 'validated']);
+        }
+        match /questions/{questionId} {
+          allow read: if isOwner(uid);
+        }
+
+        // Tranches de texte du cours : backend seulement.
+        match /chunks/{chunkId} {
+          allow read, write: if false;
+        }
+
+        match /messages/{messageId} {
+          allow read, create: if isOwner(uid);
+        }
       }
+
+      match /attempts/{id} {
+        allow read, create: if isOwner(uid);
+      }
+      match /sessions/{id} {
+        allow read, create: if isOwner(uid);
+      }
+      match /reports/{id} {
+        allow create: if isOwner(uid);
+      }
+      match /plans/{courseId} {
+        allow read, create, update: if isOwner(uid);
+      }
+    }
+
+    // Tout le reste est fermé.
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

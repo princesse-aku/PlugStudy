@@ -37,7 +37,7 @@ export default function OnboardingPage() {
     else if (profile) router.replace("/accueil");
   }, [ready, user, profile, router]);
 
-  if (!ready || !user) return <Screen />;
+  if (!ready || !user) return <Screen entry />;
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -58,7 +58,7 @@ export default function OnboardingPage() {
   }
 
   return (
-    <Screen>
+    <Screen entry>
       <DemoBanner />
       <header className="flex flex-col gap-2 px-6 pb-2 pt-7">
         <p className="text-[13px] font-bold uppercase tracking-[0.08em] text-deep">{t("Pour commencer")}</p>

@@ -12,7 +12,7 @@ from typing import Any, Protocol
 Path = tuple[str, ...]
 
 # Documents de suivi de l'administration, rangés par étudiant (champ `uid`) : supprimés avec son compte.
-LOG_COLLECTIONS = ("uploadLogs", "aiUsageLogs")
+LOG_COLLECTIONS = ("uploadLogs", "aiUsageLogs", "aiQuota")
 
 
 class Store(Protocol):
@@ -32,6 +32,8 @@ class Store(Protocol):
     def add(self, collection: Path, data: dict[str, Any]) -> str: ...
 
     def query_since(self, collection: Path, field: str, since: float) -> list[dict[str, Any]]: ...
+
+    def add_to(self, path: Path, data: dict[str, Any], counters: dict[str, float]) -> dict[str, Any]: ...
 
     def list_group(self, name: str) -> list[tuple[Path, dict[str, Any]]]: ...
 
@@ -95,6 +97,14 @@ class MemoryStore:
         doc_id = f"auto{self._counter:06d}"
         self.set((*collection, doc_id), data)
         return doc_id
+
+    def add_to(self, path: Path, data: dict[str, Any], counters: dict[str, float]) -> dict[str, Any]:
+        """Ajoute aux compteurs d'un document (créé si besoin) et rend le document à jour."""
+        doc = {**self.docs.get(path, {}), **json.loads(json.dumps(data))}
+        for field, amount in counters.items():
+            doc[field] = doc.get(field, 0) + amount
+        self.docs[path] = doc
+        return json.loads(json.dumps(doc))
 
     def query_since(self, collection: Path, field: str, since: float) -> list[dict[str, Any]]:
         found = []
@@ -186,6 +196,34 @@ class FirestoreStore:
         query = self._client.collection("/".join(collection)).where(filter=_field_filter(field, ">=", since))
         return [{**_plain(doc.to_dict() or {}), "id": doc.id} for doc in query.stream()]
 
+    def add_to(self, path: Path, data: dict[str, Any], counters: dict[str, float]) -> dict[str, Any]:
+        from google.cloud.firestore_v1 import Increment
+
+        ref = self._ref(path)
+        ref.set({**data, **{field: Increment(amount) for field, amount in counters.items()}}, merge=True)
+        return _plain((ref.get().to_dict()) or {})
+
+    def delete(self, path: Path) -> None:
+        self._ref(path).delete()
+
+    def find_or_create_account(self, email: str) -> str:
+        """Le compte de connexion de cette adresse (créé si besoin), avec l'adresse marquée confirmée : le code reçu le prouve."""
+        from firebase_admin import auth
+
+        try:
+            user = auth.get_user_by_email(email)
+            if not user.email_verified:
+                auth.update_user(user.uid, email_verified=True)
+            return user.uid
+        except auth.UserNotFoundError:
+            return auth.create_user(email=email, email_verified=True).uid
+
+    def custom_token(self, uid: str) -> str:
+        from firebase_admin import auth
+
+        token = auth.create_custom_token(uid)
+        return token.decode() if isinstance(token, bytes) else str(token)
+
     def list_group(self, name: str) -> list[tuple[Path, dict[str, Any]]]:
         """Tous les documents d'une sous-collection (courses, attempts…) de tous les étudiants, avec leur chemin."""
         return [(tuple(doc.reference.path.split("/")), _plain(doc.to_dict() or {})) for doc in self._client.collection_group(name).stream()]
@@ -230,24 +268,3 @@ def _plain(value: Any) -> Any:
     if isinstance(value, list):
         return [_plain(item) for item in value]
     return value
-
-    def delete(self, path: Path) -> None:
-        self._ref(path).delete()
-
-    def find_or_create_account(self, email: str) -> str:
-        """Le compte de connexion de cette adresse (créé si besoin), avec l'adresse marquée confirmée : le code reçu le prouve."""
-        from firebase_admin import auth
-
-        try:
-            user = auth.get_user_by_email(email)
-            if not user.email_verified:
-                auth.update_user(user.uid, email_verified=True)
-            return user.uid
-        except auth.UserNotFoundError:
-            return auth.create_user(email=email, email_verified=True).uid
-
-    def custom_token(self, uid: str) -> str:
-        from firebase_admin import auth
-
-        token = auth.create_custom_token(uid)
-        return token.decode() if isinstance(token, bytes) else str(token)
