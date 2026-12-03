@@ -26,13 +26,13 @@ function seedStudent(withProfile: boolean) {
 }
 
 describe("Connexion", () => {
-  it("envoie un nouvel étudiant vers l'onboarding après la connexion", async () => {
+  it("après la connexion, passe par l'animation d'ouverture (qui mène ensuite à l'onboarding)", async () => {
     const user = userEvent.setup();
     wrap(<ConnexionPage />);
     await user.type(await screen.findByLabelText("Adresse e-mail"), "honorat@exemple.com");
     await user.type(screen.getByLabelText("Mot de passe"), "motdepasse");
     await user.click(screen.getByRole("button", { name: "Se connecter" }));
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/onboarding"));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/ouverture"));
   });
 
   it("refuse un formulaire vide avec un message clair", async () => {
@@ -43,10 +43,10 @@ describe("Connexion", () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
-  it("envoie un étudiant qui revient directement à l'accueil", async () => {
+  it("envoie aussi un étudiant déjà connecté vers l'animation d'ouverture", async () => {
     seedStudent(true);
     wrap(<ConnexionPage />);
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/accueil"));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/ouverture"));
   });
 
   it("permet d'afficher le mot de passe", async () => {

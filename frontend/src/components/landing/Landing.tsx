@@ -55,7 +55,7 @@ export function Landing() {
     <div id="top" className="min-h-dvh bg-screen text-ink">
       <header className="sticky top-0 z-50 border-b border-line bg-screen font-sauce">
         <div className="mx-auto flex h-16 max-w-[1160px] items-center justify-between gap-3 px-[22px] md:h-20 md:px-12 lg:grid lg:grid-cols-[auto_1fr_auto]">
-          <Link href="/bienvenue" aria-label={t("PlugStudy")} className="justify-self-start">
+          <Link href="/" aria-label={t("PlugStudy")} className="justify-self-start">
             <span className="block w-[112px] sm:w-[144px]">
               <Logo width="100%" />
             </span>

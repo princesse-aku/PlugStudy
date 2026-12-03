@@ -1,4 +1,4 @@
-/** Page d'accueil publique (/bienvenue). */
+/** Page d'accueil publique (/). */
 export const EN_LANDING: Record<string, string> = {
   "Sections de la page": "Page sections",
   "Comment ça marche": "How it works",

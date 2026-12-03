@@ -22,7 +22,7 @@ export function LandingFooter({ items }: { items: readonly { href: string; label
       <div className="mx-auto max-w-[1160px] px-[22px] md:px-12">
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 py-14 md:grid-cols-[1.3fr_1fr_1fr] md:gap-x-10 md:py-16 lg:grid-cols-[1.6fr_1fr_1fr] lg:gap-x-16">
           <div className="col-span-2 md:col-span-1">
-            <Link href="/bienvenue" aria-label={t("PlugStudy")} className="inline-block">
+            <Link href="/" aria-label={t("PlugStudy")} className="inline-block">
               <Logo width={150} />
             </Link>
             <p className="mb-0 mt-5 max-w-[300px] text-[15px] leading-7 text-muted">

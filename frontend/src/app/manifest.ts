@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "PlugStudy",
     description: "PlugStudy lit tes cours et te dit quoi réviser en premier.",
     lang: "fr",
-    start_url: "/",
+    start_url: "/accueil",
     scope: "/",
     display: "standalone",
     background_color: "#ffffff",

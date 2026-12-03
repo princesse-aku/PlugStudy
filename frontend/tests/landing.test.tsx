@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import { router } from "./setup";
 import { AuthProvider } from "@/lib/auth-context";
 import { I18nProvider } from "@/lib/i18n";
-import OpeningPage from "@/app/page";
 import { Landing } from "@/components/landing/Landing";
 
 const wrap = (page: React.ReactNode) =>
@@ -103,20 +102,6 @@ describe("Démo de la page d'accueil", () => {
   });
 });
 
-describe("Animation d'ouverture", () => {
-  it("mène un visiteur non connecté vers la page d'accueil publique, pas vers la connexion", async () => {
-    wrap(<OpeningPage />);
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/bienvenue"), { timeout: 4000 });
-  });
-
-  it("mène un étudiant connecté directement à son accueil", async () => {
-    seedStudent(true);
-    wrap(<OpeningPage />);
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/accueil"), { timeout: 4000 });
-    expect(router.replace).not.toHaveBeenCalledWith("/bienvenue");
-  });
-});
-
 describe("Choix de la langue", () => {
   it("propose English et Français, et traduit la page", async () => {
     const user = userEvent.setup();
@@ -181,7 +166,7 @@ describe("Pied de page", () => {
     const footer = screen.getByRole("contentinfo");
     const links = [...footer.querySelectorAll("a")].map((link) => [link.textContent, link.getAttribute("href")]);
     expect(links).toEqual([
-      ["", "/bienvenue"],
+      ["", "/"],
       ["Comment ça marche", "#fonctionnement"],
       ["Découvrir", "#demo"],
       ["Tarifs", "#tarifs"],

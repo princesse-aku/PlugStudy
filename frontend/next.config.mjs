@@ -6,6 +6,10 @@ const nextConfig = {
   experimental: { agentUpgrade: false },
   // Change à chaque build : le service worker (public/sw.js) en tire sa version de cache.
   env: { NEXT_PUBLIC_BUILD_ID: String(Date.now()) },
+  // L'ancienne adresse de la landing : la page d'accueil publique est maintenant à la racine.
+  async redirects() {
+    return [{ source: "/bienvenue", destination: "/", permanent: false }];
+  },
   async headers() {
     return [
       {

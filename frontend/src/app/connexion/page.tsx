@@ -10,7 +10,7 @@ import { Field, PasswordInput, TextInput } from "@/components/Field";
 import { LockIcon } from "@/components/Icons";
 import { Logo } from "@/components/Logo";
 import { Screen } from "@/components/Screen";
-import { destinationFor, useAuth } from "@/lib/auth-context";
+import { useAuth } from "@/lib/auth-context";
 import { useI18n } from "@/lib/i18n";
 
 type Action = () => unknown;
@@ -19,16 +19,16 @@ type Action = () => unknown;
 export default function ConnexionPage() {
   const router = useRouter();
   const { t } = useI18n();
-  const { ready, user, profile, signInWithEmail, signInWithGoogle } = useAuth();
+  const { ready, user, signInWithEmail, signInWithGoogle } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<"email" | "google" | null>(null);
 
-  // Un étudiant déjà connecté va directement à l'accueil (ou à l'onboarding s'il n'a pas de profil).
+  // Connecté (à l'instant ou déjà) : l'animation d'ouverture, puis l'accueil (ou l'onboarding s'il n'a pas de profil).
   useEffect(() => {
-    if (ready && user) router.replace(destinationFor(user, profile));
-  }, [ready, user, profile, router]);
+    if (ready && user) router.replace("/ouverture");
+  }, [ready, user, router]);
 
   async function run(kind: "email" | "google", action: Action) {
     setError(null);

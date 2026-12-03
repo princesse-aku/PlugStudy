@@ -8,7 +8,7 @@ describe("PWA", () => {
 
   it("est installable : nom, démarrage, mode autonome et couleurs", () => {
     expect(m.name).toBe("PlugStudy");
-    expect(m.start_url).toBe("/");
+    expect(m.start_url).toBe("/accueil");
     expect(m.display).toBe("standalone");
     expect(m.theme_color).toBe("#03833d");
   });
