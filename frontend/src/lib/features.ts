@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Fonctions visibles dans l'application.
  *
  * MVP : compte (vérification par lien), connexion, onboarding, profil modifiable, ajout d'un cours que l'IA lit,
@@ -7,9 +7,9 @@
  */
 export const features = {
   /** Assistant (chatbot) : écran 21, onglet IA du détail du cours, « Poser une question ». */
-  assistant: false,
+  assistant: true,
   /** Page Suivi (écrans 24 et 30) et sa mention dans le résultat du quiz. */
-  suivi: false,
+  suivi: true,
   /** Planning (écrans 22, 23, 29) : réglages, calendrier du mois, vue Semaine. */
   planning: true,
   /** « Changer la photo » dans le profil (demande un stockage de fichiers). */
