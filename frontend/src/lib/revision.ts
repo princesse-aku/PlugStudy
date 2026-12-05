@@ -60,9 +60,32 @@ export function notionQuestions(questions: Question[], notionId: string, length 
     .slice(0, length);
 }
 
+export const REVISION_SIZE = 5;
+
+/** Révision d'un cours terminé : les notions les moins maîtrisées (à égalité, les mieux classées), cinq au plus. */
+export function weakestNotions(notions: Notion[], count = REVISION_SIZE): Notion[] {
+  const rank = new Map(rankNotions(notions).map((notion, index) => [notion.id, index]));
+  return [...notions].sort((a, b) => a.mastery - b.mastery || (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0)).slice(0, count);
+}
+
+/** Les notions d'une révision, dans l'ordre : la liste est fixée au départ (`?revision=id1,id2`) pour ne pas bouger quand la maîtrise change. */
+export const revisionParam = (notions: Notion[]): string => notions.map((notion) => notion.id).join(",");
+
+/** Notions de la séance en cours : celles d'une révision (`revision`), sinon les notions indispensables. */
+export function sessionList(notions: Notion[], revision?: string | null): Notion[] {
+  if (!revision) return sessionNotions(notions);
+  const chosen = revision.split(",").flatMap((id) => notions.filter((notion) => notion.id === id));
+  return chosen.length > 0 ? chosen : sessionNotions(notions);
+}
+
+/** Garde la révision en cours dans un lien (séance, quiz, résultat). */
+export function withRevision(href: string, revision?: string | null): string {
+  return revision ? `${href}${href.includes("?") ? "&" : "?"}revision=${revision}` : href;
+}
+
 /** Notion à réviser après celle-ci dans la séance (même ordre que la séance) ; null quand c'était la dernière. */
-export function nextNotionId(notions: Notion[], currentId: string): string | null {
-  const session = sessionNotions(notions);
+export function nextNotionId(notions: Notion[], currentId: string, revision?: string | null): string | null {
+  const session = sessionList(notions, revision);
   const index = session.findIndex((notion) => notion.id === currentId);
   return index >= 0 && index < session.length - 1 ? session[index + 1].id : null;
 }

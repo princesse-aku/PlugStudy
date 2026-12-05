@@ -28,6 +28,10 @@ class Store(Protocol):
 
     def delete_user(self, uid: str) -> None: ...
 
+    def delete_course(self, uid: str, course_id: str) -> None: ...
+
+    def email_of(self, uid: str) -> str | None: ...
+
     # --- Suivi pour l'administration (documents écrits par le backend seulement) ---
     def add(self, collection: Path, data: dict[str, Any]) -> str: ...
 
@@ -91,6 +95,21 @@ class MemoryStore:
         for path in [path for path in self.docs if path[:2] == ("users", uid) or (path[0] in LOG_COLLECTIONS and self.docs[path].get("uid") == uid)]:
             del self.docs[path]
         self.deleted_users.append(uid)
+
+    def email_of(self, uid: str) -> str | None:
+        for account in self.accounts_data:
+            if account.get("uid") == uid and account.get("emailVerified", True) and not account.get("disabled"):
+                return str(account.get("email") or "") or None
+        return None
+
+    def delete_course(self, uid: str, course_id: str) -> None:
+        course = ("users", uid, "courses", course_id)
+        for path in list(self.docs):
+            under_course = path[:4] == course
+            plan = path == ("users", uid, "plans", course_id)
+            attempt = path[:3] == ("users", uid, "attempts") and self.docs[path].get("courseId") == course_id
+            if under_course or plan or attempt:
+                del self.docs[path]
 
     def add(self, collection: Path, data: dict[str, Any]) -> str:
         self._counter += 1
@@ -187,6 +206,24 @@ class FirestoreStore:
             auth.delete_user(uid)
         except auth.UserNotFoundError:
             pass  # déjà supprimé : le résultat voulu
+
+    def email_of(self, uid: str) -> str | None:
+        """L'adresse confirmée du compte de connexion (jamais un champ écrit par l'étudiant), ou None."""
+        from firebase_admin import auth
+
+        try:
+            user = auth.get_user(uid)
+        except auth.UserNotFoundError:
+            return None
+        return user.email if user.email and user.email_verified and not user.disabled else None
+
+    def delete_course(self, uid: str, course_id: str) -> None:
+        """Supprime un cours et tout ce qu'il contient (notions, questions, passages, messages), son planning et ses quiz.
+        Les minutes de révision (`sessions`) restent : elles font partie de l'activité de l'étudiant."""
+        self._client.recursive_delete(self._client.document(f"users/{uid}/courses/{course_id}"))
+        self._client.document(f"users/{uid}/plans/{course_id}").delete()
+        for doc in self._client.collection(f"users/{uid}/attempts").where(filter=_field_filter("courseId", "==", course_id)).stream():
+            doc.reference.delete()
 
     def add(self, collection: Path, data: dict[str, Any]) -> str:
         _, ref = self._client.collection("/".join(collection)).add(data)

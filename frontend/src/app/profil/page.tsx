@@ -58,7 +58,7 @@ function ProfilForm({ profile }: { profile: Profile }) {
 
     setSaving(true);
     try {
-      await saveProfile({ niveau, filiere: filiere.trim(), universite: universite.trim(), langue });
+      await saveProfile({ ...profile, niveau, filiere: filiere.trim(), universite: universite.trim(), langue });
       if (name.trim() !== (user?.displayName ?? "")) await updateName(name.trim());
       setLang(langue);
       setSaved(true);

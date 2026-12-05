@@ -10,14 +10,16 @@ import { BackHeader, ImportanceBadge, Notice, SourceChip } from "@/components/Re
 import { Screen } from "@/components/Screen";
 import { saveReport, saveStudyTime, useNotions } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
-import { importanceOf, sessionNotions } from "@/lib/revision";
+import { importanceOf, sessionList, withRevision } from "@/lib/revision";
 import { useCourseScreen } from "@/lib/use-courses";
 
 function Seance() {
   const { id } = useParams<{ id: string }>();
   const { t } = useI18n();
   const router = useRouter();
-  const wanted = useSearchParams().get("notion");
+  const params = useSearchParams();
+  const wanted = params.get("notion");
+  const revision = params.get("revision");
   const state = useCourseScreen(id);
   const { items, loaded } = useNotions(state.phase === "ready" ? state.user.uid : undefined, id);
   const startedAt = useRef(Date.now());
@@ -35,7 +37,7 @@ function Seance() {
   }
 
   const { user, course } = state;
-  const notions = sessionNotions(items);
+  const notions = sessionList(items, revision);
   const wantedIndex = notions.findIndex((notion) => notion.id === wanted);
   const index = Math.min(chosen ?? (wantedIndex >= 0 ? wantedIndex : 0), Math.max(0, notions.length - 1));
   const notion = notions[index];
@@ -69,7 +71,7 @@ function Seance() {
   return (
     <Screen nav="cours">
       <DemoBanner />
-      <BackHeader href={`/cours/${id}`} title={course.name} subtitle={t("Notion {n} sur {total}", { n: index + 1, total: notions.length })} />
+      <BackHeader href={`/cours/${id}`} title={course.name} subtitle={t(revision ? "Révision · notion {n} sur {total}" : "Notion {n} sur {total}", { n: index + 1, total: notions.length })} />
       <div className="px-5 pb-2">
         <ProgressBar value={Math.round(((index + 1) / notions.length) * 100)} label={t("Avancement de la séance")} />
       </div>
@@ -163,7 +165,7 @@ function Seance() {
       </div>
 
       <div className="px-5 pb-6 pt-2">
-        <Button type="button" onClick={() => void leave(() => router.push(`/cours/${id}/quiz?notion=${notion.id}`))}>
+        <Button type="button" onClick={() => void leave(() => router.push(withRevision(`/cours/${id}/quiz?notion=${notion.id}`, revision)))}>
           {t("Passer au quiz")}
         </Button>
       </div>

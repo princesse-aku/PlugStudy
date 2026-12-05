@@ -7,6 +7,7 @@ import AccueilPage from "@/app/accueil/page";
 import CoursDetailPage from "@/app/cours/[id]/page";
 import CoursPage from "@/app/cours/page";
 import PreparationPage from "@/app/preparation/page";
+import ReglagesPage from "@/app/planning/reglages/page";
 import ProfilPage from "@/app/profil/page";
 import ResultatPage from "@/app/cours/[id]/resultat/page";
 import SeancePage from "@/app/cours/[id]/seance/page";
@@ -51,9 +52,19 @@ describe("Réglages du MVP", () => {
       planning: true,
       profilePhoto: false,
       deleteAccount: true,
+      emailReminders: false,
       strictValidation: false,
       typicalCourses: false,
     });
+  });
+});
+
+describe("Rappel par e-mail caché", () => {
+  it("les réglages du planning ne proposent pas encore le rappel", async () => {
+    seed();
+    wrap(<ReglagesPage />);
+    await screen.findByLabelText("Date de l’examen");
+    expect(screen.queryByRole("switch", { name: /Rappel par e-mail/ })).toBeNull();
   });
 });
 

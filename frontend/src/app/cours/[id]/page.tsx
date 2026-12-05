@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Button } from "@/components/Button";
 import { ProgressBar } from "@/components/CourseCard";
+import { DeleteCourse } from "@/components/DeleteCourse";
 import { DemoBanner } from "@/components/DemoBanner";
 import { ImportError } from "@/components/ImportError";
 import { CheckIcon, ChevronLeftIcon, LockIcon } from "@/components/Icons";
@@ -14,7 +15,8 @@ import { useAttempts, useNotions, usePlans, seedSampleContent } from "@/lib/data
 import { plannedQuizzes, sessionTitle, weekdayShortDate, type PlannedQuiz } from "@/lib/planning";
 import { averageQuizScore, courseSubtitle, errorMessage, notionsToStrengthen, prepSteps } from "@/lib/detail";
 import { useI18n } from "@/lib/i18n";
-import { generalUnlocked, importanceOf, rankNotions } from "@/lib/revision";
+import { isDone } from "@/lib/courses";
+import { generalUnlocked, importanceOf, rankNotions, revisionParam, weakestNotions } from "@/lib/revision";
 import { sampleContentAvailable } from "@/lib/sample-content";
 import { relativeTime, shortDateOf } from "@/lib/time";
 import { useCourseScreen } from "@/lib/use-courses";
@@ -66,6 +68,9 @@ function Detail() {
   const quizHref = ({ session }: PlannedQuiz) =>
     session.kind === "quiz" ? `/cours/${id}/quiz?${session.unit === "chapter" ? "chapitre" : "partie"}=${session.from}` : `/cours/${id}/quiz`;
   const nextQuiz = planned[0];
+  // Cours terminé : la révision reprend les notions les moins maîtrisées (liste fixée au départ).
+  const done = isDone(course) && notions.length > 0;
+  const reviewHref = done ? `/cours/${id}/seance?revision=${revisionParam(weakestNotions(notions))}` : `/cours/${id}/seance`;
   // Le quiz général reste verrouillé tant que les notions indispensables ne sont pas validées (75 % à chaque quiz de notion).
   const generalLocked = (!nextQuiz || nextQuiz.session.kind !== "quiz") && notions.length > 0 && !generalUnlocked(notions);
 
@@ -296,6 +301,7 @@ function Detail() {
             ) : null}
           </div>
         ) : null}
+        <DeleteCourse courseId={id} courseName={course.name} />
       </div>
 
       <div className="px-5 pb-6 pt-2.5">
@@ -323,8 +329,8 @@ function Detail() {
               )}
             </Link>
           ) : (
-            <Link href={`/cours/${id}/seance`} className={cta}>
-              {t("Réviser ce cours")}
+            <Link href={reviewHref} className={cta}>
+              {done ? t("Réviser à nouveau") : t("Réviser ce cours")}
             </Link>
           )}
       </div>

@@ -1,5 +1,16 @@
 /** Accueil, Mes cours, ajout d'un cours, détail du cours, barre du bas. */
 export const EN_COURSES: Record<string, string> = {
+  "Réviser à nouveau": "Review again",
+  "Révision · notion {n} sur {total}": "Review · notion {n} of {total}",
+  "Supprimer ce cours": "Delete this course",
+  "Supprimer « {name} » ?": "Delete “{name}”?",
+  "Le cours, ses notions, ses quiz et son planning seront supprimés. Tes minutes de révision restent comptées dans le Suivi. Cette action est définitive.":
+    "The course, its notions, quizzes and study plan will be deleted. Your study minutes stay counted in Tracking. This can’t be undone.",
+  "Suppression…": "Deleting…",
+  "Supprimer définitivement": "Delete permanently",
+  "Impossible de supprimer ce cours pour le moment. Réessaie dans un instant.": "Couldn’t delete this course right now. Try again in a moment.",
+  "La suppression n’est pas disponible pour le moment. Réessaie plus tard.": "Deletion isn’t available right now. Try again later.",
+  "Ce cours est en préparation. Réessaie dans un instant.": "This course is being prepared. Try again in a moment.",
   // Barre du bas et cadre
   "Navigation principale": "Main navigation",
   Accueil: "Home",

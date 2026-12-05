@@ -12,6 +12,8 @@ export const features = {
   suivi: true,
   /** Planning (écrans 22, 23, 29) : réglages, calendrier du mois, vue Semaine. */
   planning: true,
+  /** Rappel de révision par e-mail (case dans les réglages du planning). Le backend est prêt (`/reminders/run`) mais pas branché : à rallumer avec Brevo et le cron. */
+  emailReminders: false,
   /** « Changer la photo » dans le profil (demande un stockage de fichiers). */
   profilePhoto: false,
   /** « Supprimer mon compte » (écran 31 : confirmation en écrivant SUPPRIMER, puis suppression par le serveur). */

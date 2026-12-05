@@ -12,6 +12,7 @@ import {
   recentConversations,
   starterQuestions,
 } from "@/lib/detail";
+import { nextNotionId, revisionParam, sessionList, weakestNotions, withRevision } from "@/lib/revision";
 import { buildSampleContent, SAMPLE_SUMMARY } from "@/lib/sample-content";
 import { dayLabel } from "@/lib/time";
 import type { Attempt, Course, Message } from "@/lib/types";
@@ -211,6 +212,76 @@ describe("Détail du cours : Quiz (écran 16)", () => {
     window.history.pushState({}, "", "/?onglet=quiz");
     wrap(<CoursDetailPage />);
     expect(await screen.findByText(/Tu n’as pas encore fait de quiz/)).toBeTruthy();
+  });
+});
+
+describe("Réviser à nouveau un cours terminé", () => {
+  const mastered = notions.map((n) => ({ ...n, mastery: n.id === "piles" ? 0.2 : n.id === "boucle" ? 0.5 : 1, validated: true }));
+
+  it("propose « Réviser à nouveau » sur les notions les moins maîtrisées", async () => {
+    seed({ course: { progress: 100 } });
+    write(`plugstudy:demo:col:users/${UID}/courses/c1/notions`, mastered);
+    wrap(<CoursDetailPage />);
+    const link = await screen.findByRole("link", { name: "Réviser à nouveau" });
+    const ids = new URL(link.getAttribute("href") ?? "", "http://x").searchParams.get("revision")?.split(",") ?? [];
+    expect(link.getAttribute("href")).toMatch(/^\/cours\/c1\/seance\?revision=/);
+    expect(ids.slice(0, 2)).toEqual(["piles", "boucle"]); // du moins maîtrisé au plus maîtrisé
+    expect(ids.length).toBeLessThanOrEqual(5);
+    expect(screen.queryByRole("link", { name: "Réviser ce cours" })).toBeNull();
+  });
+
+  it("un cours en cours garde « Réviser ce cours » et la séance habituelle", async () => {
+    seed({ course: { progress: 40 } });
+    wrap(<CoursDetailPage />);
+    expect((await screen.findByRole("link", { name: "Réviser ce cours" })).getAttribute("href")).toBe("/cours/c1/seance");
+  });
+
+  it("la liste d'une révision reste fixe et se transmet de la séance au quiz et au résultat", () => {
+    const weakest = weakestNotions(mastered);
+    const param = revisionParam(weakest);
+    expect(sessionList(mastered, param).map((n) => n.id)).toEqual(weakest.map((n) => n.id));
+    expect(nextNotionId(mastered, weakest[0].id, param)).toBe(weakest[1].id);
+    expect(nextNotionId(mastered, weakest[weakest.length - 1].id, param)).toBeNull();
+    expect(withRevision("/cours/c1/quiz?notion=piles", param)).toBe(`/cours/c1/quiz?notion=piles&revision=${param}`);
+    expect(withRevision("/cours/c1/seance", null)).toBe("/cours/c1/seance");
+    expect(sessionList(mastered, "inconnue").length).toBeGreaterThan(0); // une adresse fausse retombe sur la séance habituelle
+  });
+});
+
+describe("Supprimer un cours", () => {
+  it("demande confirmation, puis supprime le cours, ses notions, son planning et ses quiz", async () => {
+    seed();
+    write(`plugstudy:demo:col:users/${UID}/attempts`, [attempt("t1", 3, ["piles"]), { ...attempt("t2", 2, ["x"]), courseId: "c2" }]);
+    write(`plugstudy:demo:col:users/${UID}/plans`, [{ id: "c1", courseId: "c1" }, { id: "c2", courseId: "c2" }]);
+    const user = userEvent.setup();
+    wrap(<CoursDetailPage />);
+    await user.click(await screen.findByRole("button", { name: "Supprimer ce cours" }));
+    expect(screen.getByRole("alertdialog")).toBeTruthy();
+    expect(screen.getByText("Supprimer « Algorithmique » ?")).toBeTruthy();
+    expect(read(`plugstudy:demo:courses:${UID}`)).toHaveLength(1); // rien n'est supprimé avant la confirmation
+
+    await user.click(screen.getByRole("button", { name: "Supprimer définitivement" }));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/cours"));
+    expect(read(`plugstudy:demo:courses:${UID}`)).toEqual([]);
+    expect(window.localStorage.getItem(`plugstudy:demo:col:users/${UID}/courses/c1/notions`)).toBeNull();
+    expect(read(`plugstudy:demo:col:users/${UID}/attempts`).map((item: { id: string }) => item.id)).toEqual(["t2"]);
+    expect(read(`plugstudy:demo:col:users/${UID}/plans`).map((item: { id: string }) => item.id)).toEqual(["c2"]);
+  });
+
+  it("« Annuler » ferme la confirmation sans rien supprimer", async () => {
+    seed();
+    const user = userEvent.setup();
+    wrap(<CoursDetailPage />);
+    await user.click(await screen.findByRole("button", { name: "Supprimer ce cours" }));
+    await user.click(screen.getByRole("button", { name: "Annuler" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(read(`plugstudy:demo:courses:${UID}`)).toHaveLength(1);
+  });
+
+  it("un cours dont la préparation a échoué peut aussi être supprimé", async () => {
+    seed({ course: { status: "error", errorReason: "unreadable" }, content: false });
+    wrap(<CoursDetailPage />);
+    expect(await screen.findByRole("button", { name: "Supprimer ce cours" })).toBeTruthy();
   });
 });
 

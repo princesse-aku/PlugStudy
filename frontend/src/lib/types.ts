@@ -15,6 +15,10 @@ export interface Profile {
   filiere: string;
   universite: string;
   langue: Langue;
+  /** Rappel de révision par e-mail (envoyé par le backend, à `reminderHour` heure de `timezone`). */
+  reminderEnabled?: boolean;
+  reminderHour?: number;
+  timezone?: string;
 }
 
 export interface AppUser {

@@ -410,6 +410,58 @@ class TestImages:
         assert upload(client, "photo.jpg", make_image("JPEG")).status_code == 202
 
 
+class TestDeleteCourse:
+    def ready(self, client, store):
+        assert upload(client).status_code == 202
+        store.set(("users", UID, "plans", COURSE_ID), {"examDate": "2026-12-20"})
+        store.set(("users", UID, "attempts", "a1"), {"courseId": COURSE_ID, "score": 3})
+        store.set(("users", UID, "attempts", "a2"), {"courseId": "autre", "score": 2})
+        store.set(("users", UID, "sessions", "s1"), {"courseId": COURSE_ID, "minutes": 20})
+
+    def test_supprime_le_cours_et_tout_ce_qu_il_contient(self, client, store):
+        self.ready(client, store)
+        assert store.list(course_path(UID, COURSE_ID, "notions"))
+        assert client.delete(f"/courses/{COURSE_ID}").status_code == 204
+        assert store.get(course_path(UID, COURSE_ID)) is None
+        for part in ("notions", "questions", "chunks"):
+            assert store.list(course_path(UID, COURSE_ID, part)) == []
+        assert store.get(("users", UID, "plans", COURSE_ID)) is None
+        assert store.get(("users", UID, "attempts", "a1")) is None
+
+    def test_garde_les_autres_cours_les_quiz_des_autres_et_les_minutes(self, client, store):
+        self.ready(client, store)
+        store.set(course_path(UID, "c2"), {"name": "Autre", "status": "ready"})
+        assert client.delete(f"/courses/{COURSE_ID}").status_code == 204
+        assert store.get(course_path(UID, "c2")) is not None
+        assert store.get(("users", UID, "attempts", "a2")) is not None
+        assert store.get(("users", UID, "sessions", "s1")) is not None
+
+    def test_cours_inconnu_ou_identifiant_invalide_404(self, client):
+        assert client.delete("/courses/nope").status_code == 404
+        assert client.delete("/courses/a..b").status_code == 404
+
+    def test_un_etudiant_ne_supprime_pas_le_cours_d_un_autre(self, client, store):
+        store.set(course_path("autre", "c9"), {"name": "Secret", "status": "ready"})
+        assert client.delete("/courses/c9").status_code == 404
+        assert store.get(course_path("autre", "c9")) is not None
+
+    def test_refuse_pendant_la_preparation_mais_pas_si_elle_est_bloquee(self, client, store):
+        import time
+
+        store.set(course_path(UID, COURSE_ID), {"status": "preparing", "processingStartedAt": time.time()}, merge=True)
+        assert client.delete(f"/courses/{COURSE_ID}").status_code == 409
+        assert store.get(course_path(UID, COURSE_ID)) is not None
+        store.set(course_path(UID, COURSE_ID), {"processingStartedAt": time.time() - 3600}, merge=True)
+        assert client.delete(f"/courses/{COURSE_ID}").status_code == 204
+
+    def test_un_cours_en_erreur_peut_etre_supprime(self, client, store):
+        store.set(course_path(UID, COURSE_ID), {"status": "error", "errorReason": "unreadable"}, merge=True)
+        assert client.delete(f"/courses/{COURSE_ID}").status_code == 204
+
+    def test_sans_jeton_401(self):
+        assert TestClient(app).delete(f"/courses/{COURSE_ID}").status_code == 401
+
+
 class TestChatApi:
     def chat(self, client, **body):
         return client.post("/chat", json={"question": "C'est quoi une boucle ?", **body})

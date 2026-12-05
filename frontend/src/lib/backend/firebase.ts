@@ -236,6 +236,9 @@ export const firebaseBackend: Backend = {
       filiere: String(data.filiere),
       universite: String(data.universite),
       langue: (data.langue as Langue) ?? "fr",
+      ...(typeof data.reminderEnabled === "boolean" ? { reminderEnabled: data.reminderEnabled } : {}),
+      ...(typeof data.reminderHour === "number" ? { reminderHour: data.reminderHour } : {}),
+      ...(typeof data.timezone === "string" ? { timezone: data.timezone } : {}),
     };
   },
 
@@ -305,6 +308,30 @@ export const firebaseBackend: Backend = {
 
   async setDocument(path, data, merge = false) {
     await setDoc(doc(getFirestore(app()), path[0], ...path.slice(1)), data, { merge });
+  },
+
+  async deleteCourse(_user, courseId) {
+    // Le serveur supprime le cours et ses sous-collections ; la liste des cours se met à jour toute seule (suivi en direct).
+    const base = (process.env.NEXT_PUBLIC_API_URL ?? "").trim().replace(/\/$/, "");
+    const token = await firebaseBackend.getIdToken();
+    if (!base || !token) throw new UserFacingError("La suppression n’est pas disponible pour le moment. Réessaie plus tard.");
+    await fetch(`${base}/health`, { signal: AbortSignal.timeout(60_000) }).catch(() => undefined);
+    let response: Response;
+    try {
+      response = await fetch(`${base}/courses/${encodeURIComponent(courseId)}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
+    } catch {
+      throw new UserFacingError("Impossible de joindre le serveur. Vérifie ta connexion et réessaie.");
+    }
+    if (response.status === 404) return; // déjà supprimé : le résultat voulu
+    if (!response.ok) {
+      throw new UserFacingError(
+        response.status === 401
+          ? "Ta session a expiré. Connecte-toi de nouveau."
+          : response.status === 409
+            ? "Ce cours est en préparation. Réessaie dans un instant."
+            : "Impossible de supprimer ce cours pour le moment. Réessaie dans un instant."
+      );
+    }
   },
 
   async deleteAccount() {

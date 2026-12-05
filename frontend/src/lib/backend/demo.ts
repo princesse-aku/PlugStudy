@@ -106,6 +106,17 @@ export const demoBackend: Backend = {
     writeUser(null);
   },
 
+  async deleteCourse(user, courseId) {
+    const courses = readCollection(["users", user.uid, "courses"]);
+    const prefix = `plugstudy:demo:col:users/${user.uid}/courses/${courseId}/`;
+    for (const key of Object.keys(window.localStorage)) {
+      if (key.startsWith(prefix)) window.localStorage.removeItem(key);
+    }
+    writeCollection(["users", user.uid, "plans"], readCollection(["users", user.uid, "plans"]).filter((doc) => doc.id !== courseId));
+    writeCollection(["users", user.uid, "attempts"], readCollection(["users", user.uid, "attempts"]).filter((doc) => doc.courseId !== courseId));
+    writeCollection(["users", user.uid, "courses"], courses.filter((doc) => doc.id !== courseId));
+  },
+
   async deleteAccount(user) {
     // Efface tout ce que ce compte a gardé dans le navigateur (profil, cours, quiz, planning…).
     for (const key of Object.keys(window.localStorage)) {

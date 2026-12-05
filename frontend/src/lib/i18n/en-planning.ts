@@ -1,5 +1,9 @@
 /** Planning : réglages (écran 22), vue Mois (23) et vue Semaine (29). */
 export const EN_PLANNING: Record<string, string> = {
+  "Rappel par e-mail": "E-mail reminder",
+  "Un e-mail le matin de chaque jour de session, à l’heure que tu choisis.": "One e-mail on each session day, at the time you choose.",
+  "Heure du rappel": "Reminder time",
+  "Envoyé à {email}, à l’heure de ton téléphone.": "Sent to {email}, at your phone’s local time.",
   Grille: "Grid",
   Liste: "List",
   "Affichage des révisions": "Reviews layout",

@@ -1,4 +1,4 @@
-﻿import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { router } from "./setup";
@@ -33,6 +33,12 @@ import {
 } from "@/lib/planning";
 import { coursesToResume } from "@/lib/courses";
 import type { Course, Notion, Plan, Question } from "@/lib/types";
+
+// Le rappel par e-mail est caché dans le MVP (src/lib/features.ts) : on le rallume ici.
+vi.mock("@/lib/features", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/lib/features")>();
+  return { features: { ...original.features, emailReminders: true } };
+});
 
 vi.mock("next/navigation", () => ({
   useRouter: () => router,
@@ -233,6 +239,39 @@ describe("Planning, réglages (écran 22)", () => {
     ]);
     const [stored] = read(`plugstudy:demo:courses:${UID}`);
     expect(stored).toMatchObject({ examDate: "2026-12-14", studyMinutes: 60 });
+  });
+
+  it("propose le rappel par e-mail : désactivé au départ, puis enregistré avec l'heure et le fuseau", async () => {
+    seed();
+    const user = userEvent.setup();
+    wrap(<ReglagesPage />);
+    await screen.findByLabelText("Date de l’examen");
+    const toggle = screen.getByRole("switch", { name: /Rappel par e-mail/ }) as HTMLInputElement;
+    expect(toggle.checked).toBe(false);
+    expect(screen.queryByLabelText("Heure du rappel")).toBeNull();
+
+    await user.click(toggle);
+    expect(screen.getByText(/honorat@gmail.com/)).toBeTruthy(); // l'adresse du compte, pas un champ à saisir
+    await user.selectOptions(screen.getByLabelText("Heure du rappel"), "18");
+    setDate("2026-12-14");
+    await user.click(screen.getByRole("button", { name: "Créer mon planning" }));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/planning"));
+
+    const profile = JSON.parse(window.localStorage.getItem(`plugstudy:demo:profile:${UID}`) ?? "{}");
+    expect(profile).toMatchObject({ niveau: "Licence 1", reminderEnabled: true, reminderHour: 18 });
+    expect(typeof profile.timezone).toBe("string");
+  });
+
+  it("n'écrit rien de plus dans le profil quand le rappel reste désactivé", async () => {
+    seed();
+    const user = userEvent.setup();
+    wrap(<ReglagesPage />);
+    await screen.findByLabelText("Date de l’examen");
+    setDate("2026-12-14");
+    await user.click(screen.getByRole("button", { name: "Créer mon planning" }));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/planning"));
+    const profile = JSON.parse(window.localStorage.getItem(`plugstudy:demo:profile:${UID}`) ?? "{}");
+    expect(profile.reminderEnabled).toBeUndefined();
   });
 
   it("reprend les réglages déjà faits pour modifier un planning", async () => {

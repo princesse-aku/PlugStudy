@@ -9,13 +9,14 @@ Toutes les routes de cours demandent le jeton Firebase de l'étudiant (en-tête 
 
 from __future__ import annotations
 
+import hmac
 import logging
 import re
 import threading
 import time
 from functools import lru_cache
 
-from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, HTTPException, UploadFile, status
+from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, Header, HTTPException, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -27,7 +28,9 @@ from app.config import Settings, get_settings
 from app.extract import ALLOWED_EXTENSIONS, extension_of
 from app.generate import answer_question, chat_answer, grade_written_answer, not_found_message, rephrase_questions
 from app.pipeline import process_course
+from app.mailer import Mailer, get_mailer
 from app.recovery import recover_in_background
+from app.reminders import run_reminders
 from app.retrieval import top_by_embedding, top_by_words
 from app.store import Store, course_path
 from app.usage import MeteredAI, QuotaExceeded, check_quota
@@ -130,6 +133,7 @@ def _valid_course_id(course_id: str) -> str:
     return course_id
 
 
+PROCESSING_TIMEOUT_SECONDS = 600  # au-delà, une préparation est considérée comme interrompue (comme côté frontend)
 _slots_lock = threading.Lock()
 _active_jobs = 0
 
@@ -327,6 +331,46 @@ def rephrase(
     except AIError:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "La reformulation est momentanément indisponible.") from None
     return RephraseReply(texts=texts)
+
+
+class RemindersReply(BaseModel):
+    checked: int
+    sent: int
+    skipped: int
+    failed: int
+
+
+@app.post("/reminders/run", response_model=RemindersReply)
+def reminders_run(
+    x_cron_secret: str = Header(default=""),
+    store: Store = Depends(get_store),
+    mailer: Mailer = Depends(get_mailer),
+    settings: Settings = Depends(get_settings),
+) -> RemindersReply:
+    """Envoie les rappels de révision dus (appelé chaque heure par un cron externe, avec le secret partagé)."""
+    if not settings.cron_secret or not settings.mail_configured:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Introuvable.")
+    if not hmac.compare_digest(x_cron_secret.encode(), settings.cron_secret.encode()):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Secret invalide.")
+    return RemindersReply(**run_reminders(store, mailer, settings))
+
+
+@app.delete("/courses/{course_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_course(course_id: str, uid: str = Depends(current_uid), store: Store = Depends(get_store)) -> None:
+    """Supprime un cours de l'étudiant : le cours, ses notions, quiz, messages, son planning et ses résultats de quiz."""
+    course_id = _valid_course_id(course_id)
+    course = store.get(course_path(uid, course_id))
+    if course is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Cours introuvable.")
+    started = course.get("processingStartedAt")
+    recent = isinstance(started, (int, float)) and time.time() - started < PROCESSING_TIMEOUT_SECONDS
+    if course.get("status") == "preparing" and recent:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Ce cours est en préparation. Réessaie dans un instant.")
+    try:
+        store.delete_course(uid, course_id)
+    except Exception:  # noqa: BLE001
+        logging.getLogger("plugstudy.course").exception("suppression du cours impossible")
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "La suppression est momentanément indisponible.") from None
 
 
 @app.delete("/account", status_code=status.HTTP_204_NO_CONTENT)

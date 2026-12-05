@@ -59,6 +59,11 @@ class Settings(BaseSettings):
     brevo_api_key: str = ""
     mail_from_email: str = ""  # adresse d'expédition (domaine validé chez Resend, ou expéditeur validé chez Brevo)
     mail_from_name: str = "PlugStudy"
+    # Rappels de révision par e-mail : sans CRON_SECRET, la route /reminders/run n'existe pas.
+    cron_secret: str = ""
+    app_url: str = "https://plugstudy.vercel.app"  # adresse de l'application, dans le lien des e-mails
+    reminder_grace_hours: int = 3  # un rappel manqué à l'heure dite part encore dans les heures qui suivent
+    reminder_max_per_run: int = 500
     # Tarif RODI par million de jetons, par modèle : {"nom/du-modele": [entrée, sortie]}. Sans tarif, l'administration
     # compte les jetons au lieu des RODI.
     rodi_rates: str = ""

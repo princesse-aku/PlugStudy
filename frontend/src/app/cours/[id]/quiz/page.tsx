@@ -13,7 +13,7 @@ import { gradeAnswer, rephraseQuestions } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { loadQuestions, markSessionDone, saveQuizAttempt, useNotions, usePlans } from "@/lib/data";
 import { quizSessionIndex, unitQuizQuestions } from "@/lib/planning";
-import { PASS_PERCENT, generalQuizQuestions, generalUnlocked, localGrade, nextNotionId, notionQuiz, pendingNotions } from "@/lib/revision";
+import { PASS_PERCENT, generalQuizQuestions, generalUnlocked, localGrade, nextNotionId, notionQuiz, pendingNotions, withRevision } from "@/lib/revision";
 import { useCourseScreen } from "@/lib/use-courses";
 import type { Question, QuizAnswer } from "@/lib/types";
 
@@ -30,6 +30,7 @@ function Quiz() {
   const router = useRouter();
   const params = useSearchParams();
   const wanted = params.get("notion");
+  const revision = params.get("revision");
   const chapter = Number(params.get("chapitre")) || 0;
   const part = Number(params.get("partie")) || 0;
   const round = Number(params.get("essai")) || 0; // numéro de la tentative du quiz général (0 = la première)
@@ -86,7 +87,7 @@ function Quiz() {
 
   const { user, course } = state;
   const focus = wanted ? notions.find((notion) => notion.id === wanted) : undefined;
-  const back = focus ? `/cours/${id}/seance?notion=${focus.id}` : unit ? `/cours/${id}?onglet=quiz` : `/cours/${id}/seance`;
+  const back = focus ? withRevision(`/cours/${id}/seance?notion=${focus.id}`, revision) : unit ? `/cours/${id}?onglet=quiz` : `/cours/${id}/seance`;
   const title = focus ? t("Quiz sur la notion") : unit ? t("Quiz {n}", { n: unit.n }) : t("Quiz général");
 
   if (!wanted && !unit && loaded && !generalUnlocked(notions)) {
@@ -124,7 +125,7 @@ function Quiz() {
   }
   if (questions === null) return <Screen nav="cours" />;
   if (questions.length === 0) {
-    const next = focus ? nextNotionId(notions, focus.id) : null;
+    const next = focus ? nextNotionId(notions, focus.id, revision) : null;
     return (
       <Screen nav="cours">
         <BackHeader href={back} title={title} subtitle={focus?.title} />
@@ -132,7 +133,7 @@ function Quiz() {
         {focus ? (
           <div className="px-5 pb-6 pt-2">
             <Link
-              href={next ? `/cours/${id}/seance?notion=${next}` : "/accueil"}
+              href={next ? withRevision(`/cours/${id}/seance?notion=${next}`, revision) : "/accueil"}
               className="flex min-h-[52px] items-center justify-center rounded-[14px] bg-accent px-4 text-base font-semibold text-on-accent hover:bg-accent-hover"
             >
               {next ? t("Notion suivante") : t("Terminer")}
@@ -197,7 +198,7 @@ function Quiz() {
         const planned = quizSessionIndex(plan, unit);
         if (plan && planned >= 0) await markSessionDone(user, plan, planned).catch(() => undefined);
       }
-      router.push(`/cours/${id}/resultat?tentative=${attemptId}${focus ? `&notion=${focus.id}` : ""}`);
+      router.push(withRevision(`/cours/${id}/resultat?tentative=${attemptId}${focus ? `&notion=${focus.id}` : ""}`, revision));
     } catch {
       setError(t("Impossible d’enregistrer ton résultat. Vérifie ta connexion et réessaie."));
       setSaving(false);

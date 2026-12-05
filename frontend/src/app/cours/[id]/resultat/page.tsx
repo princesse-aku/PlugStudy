@@ -10,7 +10,7 @@ import { Screen } from "@/components/Screen";
 import { useAttempts, useNotions } from "@/lib/data";
 import { features } from "@/lib/features";
 import { useI18n } from "@/lib/i18n";
-import { PASS_PERCENT, generalUnlocked, isPassed, nextNotionId, resultTitle, scorePercent, wrongAnswers } from "@/lib/revision";
+import { PASS_PERCENT, generalUnlocked, isPassed, nextNotionId, resultTitle, withRevision, scorePercent, wrongAnswers } from "@/lib/revision";
 import { useCourseScreen } from "@/lib/use-courses";
 
 const linkPrimary =
@@ -23,6 +23,7 @@ function Resultat() {
   const { t, lang } = useI18n();
   const params = useSearchParams();
   const tentative = params.get("tentative");
+  const revision = params.get("revision");
   const notionId = params.get("notion"); // présent quand on vient du quiz d'une notion
   const state = useCourseScreen(id);
   const uid = state.phase === "ready" ? state.user.uid : undefined;
@@ -46,12 +47,12 @@ function Resultat() {
   const first = wrong[0];
   const kind = attempt.kind ?? (notionId ? "notion" : "general");
   const passed = isPassed(attempt.score, attempt.total);
-  const next = notionId ? nextNotionId(notions, notionId) : null;
+  const next = notionId ? nextNotionId(notions, notionId, revision) : null;
   const generalRound = attempts.filter((item) => item.courseId === id && item.kind === "general").length; // tentatives déjà faites
-  const review = first ? { href: `/cours/${id}/seance?notion=${first.notionId}`, label: t("Revoir la notion") } : null;
+  const review = first ? { href: withRevision(`/cours/${id}/seance?notion=${first.notionId}`, revision), label: t("Revoir la notion") } : null;
   // Après une notion : la suivante ; après la dernière, le quiz général (verrouillé tant que les indispensables ne sont pas validées).
   const onward = next
-    ? { href: `/cours/${id}/seance?notion=${next}`, label: t("Notion suivante") }
+    ? { href: withRevision(`/cours/${id}/seance?notion=${next}`, revision), label: t("Notion suivante") }
     : notionId
       ? { href: `/cours/${id}/quiz`, label: generalUnlocked(notions) ? t("Passer au quiz général") : t("Notions à valider") }
       : null;
@@ -99,7 +100,7 @@ function Resultat() {
     <Screen nav="cours">
       <DemoBanner />
       <BackHeader
-        href={notionId ? `/cours/${id}/quiz?notion=${notionId}` : `/cours/${id}/quiz`}
+        href={notionId ? withRevision(`/cours/${id}/quiz?notion=${notionId}`, revision) : `/cours/${id}/quiz`}
         title={t("Résultat du quiz")}
         subtitle={`${attempt.courseName} · ${notionId && attempt.answers[0] ? attempt.answers[0].notionTitle : t("Quiz général")}`}
       />

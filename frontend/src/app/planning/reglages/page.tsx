@@ -8,7 +8,7 @@ import { Field, Segmented, Select, TextInput, describedBy } from "@/components/F
 import { CalendarIcon } from "@/components/Icons";
 import { BackHeader, Notice } from "@/components/Revision";
 import { Screen } from "@/components/Screen";
-import { useRequireStudent } from "@/lib/auth-context";
+import { useAuth, useRequireStudent } from "@/lib/auth-context";
 import { savePlan, usePlans } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -22,6 +22,7 @@ import {
   shortDate,
   todayISO,
 } from "@/lib/planning";
+import { features } from "@/lib/features";
 import { useFeatureGate } from "@/lib/use-feature-gate";
 import { useCourses } from "@/lib/use-courses";
 
@@ -37,6 +38,9 @@ function Reglages() {
   const [courseId, setCourseId] = useState<string | null>(null);
   const [examDate, setExamDate] = useState<string | null>(null);
   const [minutes, setMinutes] = useState<number | null>(null);
+  const { profile, saveProfile } = useAuth();
+  const [remind, setRemind] = useState<boolean | null>(null);
+  const [remindHour, setRemindHour] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -52,6 +56,8 @@ function Reglages() {
   const today = todayISO();
   const valid = isISODate(date) && date > today;
   const count = valid ? sessionCount(today, date) : 0;
+  const reminderOn = remind ?? profile?.reminderEnabled ?? false;
+  const reminderHour = remindHour ?? profile?.reminderHour ?? 7;
   const dateError = date && !valid ? t("La date de l’examen doit être après aujourd’hui.") : null;
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -61,6 +67,11 @@ function Reglages() {
     setError(null);
     try {
       await savePlan(user, course, { examDate: date, minutes: perDay }, previous);
+      const changed = reminderOn !== (profile?.reminderEnabled ?? false) || reminderHour !== (profile?.reminderHour ?? 7);
+      if (features.emailReminders && profile && (changed || reminderOn)) {
+        const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+        await saveProfile({ ...profile, reminderEnabled: reminderOn, reminderHour, ...(timezone ? { timezone } : {}) });
+      }
       router.push("/planning");
     } catch {
       setError(t("Impossible d’enregistrer ton planning. Vérifie ta connexion et réessaie."));
@@ -121,6 +132,36 @@ function Reglages() {
             options={STUDY_MINUTES.map((value) => ({ value: String(value), label: durationLabel(value) }))}
             onChange={(value) => setMinutes(Number(value))}
           />
+
+          {features.emailReminders ? (
+          <div className="flex flex-col gap-3 rounded-[14px] border border-line bg-card px-3.5 py-3">
+            <label htmlFor="rappel" className="flex min-h-11 cursor-pointer items-center justify-between gap-3">
+              <span className="flex min-w-0 flex-col">
+                <span className="text-[15px] font-semibold">{t("Rappel par e-mail")}</span>
+                <span className="text-[13px] text-muted">{t("Un e-mail le matin de chaque jour de session, à l’heure que tu choisis.")}</span>
+              </span>
+              <input
+                id="rappel"
+                type="checkbox"
+                role="switch"
+                checked={reminderOn}
+                onChange={(event) => setRemind(event.target.checked)}
+                className="h-6 w-6 shrink-0 accent-[var(--accent)]"
+              />
+            </label>
+            {reminderOn ? (
+              <Field id="heure-rappel" label={t("Heure du rappel")} hint={t("Envoyé à {email}, à l’heure de ton téléphone.", { email: user.email ?? "" })}>
+                <Select id="heure-rappel" value={String(reminderHour)} onChange={(event) => setRemindHour(Number(event.target.value))}>
+                  {Array.from({ length: 17 }, (_, index) => index + 5).map((hour) => (
+                    <option key={hour} value={hour}>
+                      {hour} h
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            ) : null}
+          </div>
+          ) : null}
 
           <div role="status" className="flex items-start gap-3 rounded-[14px] bg-pale px-3.5 py-3 text-pale2">
             <span className="mt-0.5 shrink-0">
