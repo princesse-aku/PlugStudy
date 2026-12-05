@@ -56,9 +56,9 @@ export function Sidebar({ active, expanded }: { active: NavItem; expanded: boole
               aria-current={on ? "page" : undefined}
               aria-label={expanded ? undefined : t(label)}
               title={expanded ? undefined : t(label)}
-              className={`relative flex min-h-12 items-center rounded-xl transition hover:bg-pale ${
+              className={`relative flex min-h-12 items-center rounded-xl transition ${
                 expanded ? "gap-3 px-3" : "justify-center px-3"
-              } ${on ? "bg-accent font-bold text-on-accent hover:bg-accent-hover" : "font-medium text-muted hover:text-ink"}`}
+              } ${on ? "bg-accent font-bold text-on-accent hover:bg-accent-hover" : "font-medium text-muted hover:bg-pale hover:text-ink"}`}
             >
               <Icon />
               {expanded ? <span className="text-[15px]">{t(label)}</span> : null}
