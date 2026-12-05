@@ -155,11 +155,11 @@ export default function ProfilPage() {
 
   return (
     <AppShell active="profil">
-      <header className="px-5 pb-1 pt-6 md:px-8 md:pt-9">
+      <header className="px-5 pb-1 pt-6 md:mx-8 md:mt-8 md:rounded-[28px] md:bg-deep md:px-8 md:py-8 md:text-on-accent">
         <h1 className="font-display text-[26px] font-bold leading-tight md:text-[32px]">{t("Profil")}</h1>
       </header>
 
-      <div className="flex items-center gap-4 px-5 pt-3 md:px-8">
+      <div className="flex items-center gap-4 px-5 pt-3 md:mx-8 md:mt-5 md:rounded-2xl md:border md:border-line md:bg-card md:p-5">
         <div
           aria-hidden="true"
           className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full bg-pale font-display text-2xl font-bold text-pale2"

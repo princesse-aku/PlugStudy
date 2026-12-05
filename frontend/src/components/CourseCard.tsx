@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CheckIcon, HalfCircleIcon } from "@/components/Icons";
+import { BookIcon, CheckIcon, HalfCircleIcon } from "@/components/Icons";
 import { isDone } from "@/lib/courses";
 import { useI18n, type Lang } from "@/lib/i18n";
 import { shortDate } from "@/lib/time";
@@ -38,10 +38,15 @@ export function CourseCard({ course }: { course: Course }) {
   return (
     <Link
       href={`/cours/${course.id}`}
-      className="flex min-h-[88px] flex-col gap-2 rounded-2xl border border-line bg-card p-3.5 text-ink"
+      className="flex min-h-[88px] flex-col gap-2 rounded-2xl border border-line bg-card p-3.5 text-ink transition hover:border-accent hover:shadow-md md:gap-3 md:p-5 motion-reduce:transition-none"
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="font-display text-[17px] font-bold">{course.name}</span>
+        <span className="flex min-w-0 items-center gap-3">
+          <span aria-hidden="true" className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-pale text-pale2 md:flex">
+            <BookIcon />
+          </span>
+          <span className="font-display text-[17px] font-bold">{course.name}</span>
+        </span>
         <span
           className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-[5px] text-[13px] font-semibold ${
             course.status === "error" ? "bg-danger-bg text-danger" : done ? "bg-accent text-on-accent" : "bg-pale text-pale2"

@@ -446,13 +446,13 @@ function Planning() {
 
   return (
     <>
-      <header className="flex items-start justify-between gap-3 px-5 pb-2 pt-6 md:px-8 md:pt-9">
+      <header className="flex items-start justify-between gap-3 px-5 pb-2 pt-6 md:mx-8 md:mb-2 md:mt-8 md:items-center md:rounded-[28px] md:bg-deep md:px-8 md:py-8 md:text-on-accent">
         <div className="flex min-w-0 flex-col gap-0.5">
           <h1 className="font-display text-[26px] font-bold leading-tight md:text-[32px]">{t("Planning")}</h1>
-          {subtitle ? <p className="text-[13px] text-muted">{subtitle}</p> : null}
+          {subtitle ? <p className="text-[13px] text-muted md:text-[15px] md:text-on-accent md:opacity-80">{subtitle}</p> : null}
         </div>
         {focus ? (
-          <Link href={`/planning/reglages?cours=${focus.courseId}`} className="flex min-h-11 shrink-0 items-center text-[15px] font-semibold text-deep">
+          <Link href={`/planning/reglages?cours=${focus.courseId}`} className="flex min-h-11 shrink-0 items-center text-[15px] font-semibold text-deep md:rounded-full md:border-2 md:border-on-accent md:px-5 md:text-on-accent hover:md:opacity-80">
             {t("Modifier")}
           </Link>
         ) : null}

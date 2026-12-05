@@ -6,6 +6,7 @@ import { ProgressBar } from "@/components/CourseCard";
 import { BookIcon, CheckIcon, ChevronRightIcon, FileIcon, UploadIcon } from "@/components/Icons";
 import { DesktopHome } from "@/components/home/DesktopHome";
 import { InstallBanner } from "@/components/InstallBanner";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { useAuth } from "@/lib/auth-context";
 import { averageProgress, coursesToResume } from "@/lib/courses";
 import { useI18n } from "@/lib/i18n";
@@ -85,7 +86,10 @@ export default function AccueilPage() {
         />
       ) : (
         <>
-      <header className="flex flex-col gap-0.5 px-5 pb-2 pt-6 md:px-8 md:pt-9">
+      <header className="relative flex flex-col gap-0.5 px-5 pb-2 pt-6 md:px-8 md:pt-9">
+        <div className="absolute right-5 top-5 md:right-8 md:top-8">
+          <ThemeToggle />
+        </div>
         <h1 className="font-display text-[26px] font-bold leading-tight md:text-[32px]">{t("Bonjour, {name}", { name: firstName(user) })}</h1>
         <p className="text-[15px] text-muted">{empty ? t("Commençons par ton premier cours.") : t("Voici où tu en es.")}</p>
       </header>

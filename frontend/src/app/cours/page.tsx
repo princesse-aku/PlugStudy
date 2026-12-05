@@ -32,9 +32,9 @@ function MesCours() {
 
   return (
     <>
-      <header className="flex flex-col gap-0.5 px-5 pb-2 pt-6 md:px-8 md:pt-9">
+      <header className="flex flex-col gap-0.5 px-5 pb-2 pt-6 md:mx-8 md:mb-2 md:mt-8 md:rounded-[28px] md:bg-deep md:px-8 md:py-8 md:text-on-accent">
         <h1 className="font-display text-[26px] font-bold leading-tight md:text-[32px]">{t("Mes cours")}</h1>
-        <p className="text-[15px] text-muted">
+        <p className="text-[15px] text-muted md:text-on-accent md:opacity-80">
           {counts.done > 1
             ? t("{n} cours · {done} terminés", { n: counts.all, done: counts.done })
             : t("{n} cours · {done} terminé", { n: counts.all, done: counts.done })}
