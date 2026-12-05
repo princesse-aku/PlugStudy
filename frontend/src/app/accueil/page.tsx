@@ -7,6 +7,7 @@ import { BookIcon, CheckIcon, ChevronRightIcon, FileIcon, UploadIcon } from "@/c
 import { DesktopHome } from "@/components/home/DesktopHome";
 import { InstallBanner } from "@/components/InstallBanner";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { LanguageMenu } from "@/components/landing/LanguageMenu";
 import { useAuth } from "@/lib/auth-context";
 import { averageProgress, coursesToResume } from "@/lib/courses";
 import { useI18n } from "@/lib/i18n";
@@ -87,7 +88,8 @@ export default function AccueilPage() {
       ) : (
         <>
       <header className="relative flex flex-col gap-0.5 px-5 pb-2 pt-6 md:px-8 md:pt-9">
-        <div className="absolute right-5 top-5 md:right-8 md:top-8">
+        <div className="absolute right-5 top-5 flex items-center gap-2 md:right-8 md:top-8">
+          <LanguageMenu />
           <ThemeToggle />
         </div>
         <h1 className="font-display text-[26px] font-bold leading-tight md:text-[32px]">{t("Bonjour, {name}", { name: firstName(user) })}</h1>

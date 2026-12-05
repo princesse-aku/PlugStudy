@@ -159,11 +159,11 @@ export default function AjouterCoursPage() {
     <Screen nav="cours">
       <DemoBanner />
       <form onSubmit={onSubmit} noValidate className="flex flex-1 flex-col">
-        <header className="flex items-center gap-2 px-2 pb-2 pt-3">
+        <header className="flex items-center gap-2 px-2 pb-2 pt-3 md:mx-5 md:mb-3 md:mt-5 md:gap-3 md:rounded-2xl md:bg-deep md:px-4 md:py-5 md:text-on-accent">
           {back}
           <div className="flex flex-col">
-            <h1 className="font-display text-lg font-bold">{t("Ajouter un cours")}</h1>
-            <p className="text-[13px] text-muted">
+            <h1 className="font-display text-lg font-bold md:text-2xl">{t("Ajouter un cours")}</h1>
+            <p className="text-[13px] text-muted md:text-[15px] md:text-on-accent md:opacity-80">
               {problem
                 ? t("Ce fichier ne peut pas être lu.")
                 : file

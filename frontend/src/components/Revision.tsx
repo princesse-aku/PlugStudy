@@ -55,13 +55,13 @@ export function BackHeader({
 }) {
   const { t } = useI18n();
   return (
-    <header className="flex items-center gap-2 px-2 pb-2 pt-3">
+    <header className="flex items-center gap-2 px-2 pb-2 pt-3 md:mx-5 md:mb-3 md:mt-5 md:gap-3 md:rounded-2xl md:bg-deep md:px-4 md:py-5 md:text-on-accent">
       <Link href={href} aria-label={t("Retour")} className="flex h-11 w-11 shrink-0 items-center justify-center">
         <ChevronLeftIcon />
       </Link>
       <div className="flex min-w-0 flex-col">
-        <h1 className="font-display text-lg font-bold">{title}</h1>
-        {subtitle ? <p className="text-[13px] text-muted">{subtitle}</p> : null}
+        <h1 className="font-display text-lg font-bold md:text-2xl">{title}</h1>
+        {subtitle ? <p className="text-[13px] text-muted md:text-[15px] md:text-on-accent md:opacity-80">{subtitle}</p> : null}
       </div>
       {children}
     </header>

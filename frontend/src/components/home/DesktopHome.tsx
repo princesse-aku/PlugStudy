@@ -6,6 +6,7 @@ import { ProgressBar } from "@/components/CourseCard";
 import { BarsIcon, BookIcon, CalendarIcon, CheckIcon, ChevronRightIcon, HalfCircleIcon } from "@/components/Icons";
 import { InstallBanner } from "@/components/InstallBanner";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { LanguageMenu } from "@/components/landing/LanguageMenu";
 import { features } from "@/lib/features";
 import { useI18n } from "@/lib/i18n";
 import { isDone } from "@/lib/courses";
@@ -114,7 +115,8 @@ export function DesktopHome({ name, courses, resume, progress, quizCount, activi
       <section aria-labelledby="accueil-titre" className="relative overflow-hidden rounded-[28px] bg-deep p-10 text-on-accent">
         <div aria-hidden="true" className="pointer-events-none absolute -right-28 -top-28 h-[420px] w-[420px] rounded-full border-[44px] border-on-accent opacity-10" />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 left-[38%] h-[300px] w-[300px] rounded-full border-[30px] border-on-accent opacity-10" />
-        <div className="absolute right-6 top-6 z-10 rounded-full bg-card">
+        <div className="absolute right-6 top-6 z-10 flex items-center gap-2 rounded-full bg-card">
+          <LanguageMenu />
           <ThemeToggle />
         </div>
         <div className="relative flex items-center justify-between gap-10">

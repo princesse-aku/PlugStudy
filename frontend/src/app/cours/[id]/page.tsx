@@ -85,13 +85,13 @@ function Detail() {
   return (
     <Screen app nav="cours">
       <DemoBanner />
-      <header className="flex items-center gap-2 px-2 pb-2 pt-3">
+      <header className="flex items-center gap-2 px-2 pb-2 pt-3 md:mx-5 md:mb-3 md:mt-5 md:gap-3 md:rounded-2xl md:bg-deep md:px-4 md:py-5 md:text-on-accent">
         <Link href="/cours" aria-label={t("Retour")} className="flex h-11 w-11 shrink-0 items-center justify-center">
           <ChevronLeftIcon />
         </Link>
         <div className="flex min-w-0 flex-col">
-          <h1 className="truncate font-display text-lg font-bold">{course.name}</h1>
-          <p className="text-[13px] text-muted">{courseSubtitle(course, relativeTime(course.createdAt, Date.now(), lang), lang)}</p>
+          <h1 className="truncate font-display text-lg font-bold md:text-2xl">{course.name}</h1>
+          <p className="text-[13px] text-muted md:text-[15px] md:text-on-accent md:opacity-80">{courseSubtitle(course, relativeTime(course.createdAt, Date.now(), lang), lang)}</p>
         </div>
       </header>
 
