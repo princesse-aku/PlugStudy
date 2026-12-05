@@ -4,8 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { BarsIcon, BookIcon, CalendarIcon, HomeIcon, PlusIcon, UserIcon } from "@/components/Icons";
 import { Logo } from "@/components/Logo";
-import { ThemeToggle } from "@/components/ThemeToggle";
-import { LanguageMenu } from "@/components/landing/LanguageMenu";
 import { useAuth } from "@/lib/auth-context";
 import { features } from "@/lib/features";
 import { useI18n } from "@/lib/i18n";
@@ -60,20 +58,14 @@ export function Sidebar({ active, expanded }: { active: NavItem; expanded: boole
               title={expanded ? undefined : t(label)}
               className={`relative flex min-h-12 items-center rounded-xl transition hover:bg-pale ${
                 expanded ? "gap-3 px-3" : "justify-center px-3"
-              } ${on ? "bg-pale font-bold text-pale2" : "font-medium text-muted hover:text-ink"}`}
+              } ${on ? "bg-accent font-bold text-on-accent hover:bg-accent-hover" : "font-medium text-muted hover:text-ink"}`}
             >
-              {on ? <span aria-hidden="true" className="absolute -left-4 top-2.5 h-7 w-1 rounded-r-full bg-accent" /> : null}
               <Icon />
               {expanded ? <span className="text-[15px]">{t(label)}</span> : null}
             </Link>
           );
         })}
       </nav>
-
-      <div className={`flex items-center gap-1 ${expanded ? "justify-between" : "flex-col"}`}>
-        <LanguageMenu side />
-        <ThemeToggle />
-      </div>
 
       <Link
         href="/profil"

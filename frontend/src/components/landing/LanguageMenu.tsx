@@ -14,7 +14,7 @@ const LANGUAGES: { code: Lang; name: string }[] = [
  * Choix de la langue de la page d'accueil : icône de traduction et code de la langue (FR / EN), qui ouvre un petit menu.
  * Le choix est gardé sur l'appareil (le même que celui de l'onboarding) et s'applique tout de suite.
  */
-export function LanguageMenu({ side = false }: { side?: boolean }) {
+export function LanguageMenu() {
   const { lang, setLang, t } = useI18n();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -57,9 +57,7 @@ export function LanguageMenu({ side = false }: { side?: boolean }) {
         <div
           role="menu"
           aria-label={t("Choisir la langue")}
-          className={`absolute z-50 w-48 overflow-hidden rounded-xl border border-line bg-card p-1.5 text-ink shadow-lg ${
-            side ? "bottom-full left-0 mb-2" : "right-0 top-full mt-2"
-          }`}
+          className="absolute right-0 top-full z-50 mt-2 w-48 overflow-hidden rounded-xl border border-line bg-card p-1.5 text-ink shadow-lg"
         >
           {LANGUAGES.map((item) => (
             <button
