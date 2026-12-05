@@ -192,7 +192,7 @@ async def process(
     filename = (file.filename or "").strip()
     if extension_of(filename) not in ALLOWED_EXTENSIONS:
         _release_slot()
-        raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "Format non pris en charge. Choisis un PDF, DOCX, PPTX ou TXT.")
+        raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "Format non pris en charge. Choisis un PDF, DOCX, PPTX, TXT ou une photo (JPG, PNG, WEBP).")
     try:
         data = await file.read(settings.max_upload_bytes + 1)
     except Exception:

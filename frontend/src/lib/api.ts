@@ -19,7 +19,7 @@ function messageForStatus(status: number): string {
     case 413:
       return "Ce fichier est trop volumineux.";
     case 415:
-      return "Ce format n’est pas pris en charge. Choisis un PDF, DOCX, PPTX ou TXT.";
+      return "Ce format n’est pas pris en charge. Choisis un PDF, DOCX, PPTX, TXT ou une photo (JPG, PNG).";
     case 429:
       return "Trop de demandes. Réessaie dans une minute.";
     default:

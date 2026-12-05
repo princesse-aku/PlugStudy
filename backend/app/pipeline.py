@@ -14,7 +14,8 @@ from typing import Any
 from app.ai import AIClient, AIError
 from app.analysis import chunk_document, page_infos, source_label
 from app.config import Settings
-from app.extract import UnsupportedFile, extension_of, extract_document
+from app.extract import IMAGE_EXTENSIONS, UnsupportedFile, extension_of, extract_document
+from app.ocr import document_from_image, read_scanned_pages
 from app.generate import build_notions, extract_raw_notions, generate_questions, outline, summarize
 from app.store import Store, course_path
 from app.uploadlog import ANALYSED, ERROR, PROCESSING, record_upload
@@ -62,12 +63,21 @@ def process_course(
         record_upload(store, uid, course_id, status=PROCESSING, format=extension_of(filename), size=len(data), errorReason=None)
 
         # 1. Lecture du fichier.
+        # Photos, captures d'écran et PDF scannés : l'IA lit les images (ocr.py) ; le texte des autres formats est extrait tel quel.
+        read_by_ai = False
         try:
-            doc = extract_document(filename, data)
+            if extension_of(filename) in IMAGE_EXTENSIONS:
+                doc = document_from_image(ai, data, language, settings)
+                read_by_ai = True
+            else:
+                doc = extract_document(filename, data)
+                if extension_of(filename) == "pdf" and doc.total_chars < settings.min_text_chars:
+                    doc = read_scanned_pages(ai, data, doc, language, settings)
+                    read_by_ai = True
         except UnsupportedFile:
             _fail(store, uid, course_id, ERROR_FORMAT)
             return
-        if doc.total_chars < settings.min_text_chars:
+        if doc.total_chars < (settings.ocr_min_chars if read_by_ai else settings.min_text_chars):
             _fail(store, uid, course_id, ERROR_UNREADABLE)
             return
         infos = page_infos(doc)

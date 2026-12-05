@@ -29,7 +29,7 @@ export const CATEGORIES = ["Informatique", "Mathématiques", "Réseaux", "Compta
 export type Category = (typeof CATEGORIES)[number];
 
 /** Formats de fichier acceptés pour un cours (écran 11). */
-export const COURSE_EXTENSIONS = ["pdf", "docx", "ppt", "pptx", "txt"] as const;
+export const COURSE_EXTENSIONS = ["pdf", "docx", "ppt", "pptx", "txt", "jpg", "jpeg", "png", "webp"] as const;
 
 /** Un cours de l'étudiant (document Firestore users/{uid}/courses/{id}). */
 export interface Course {

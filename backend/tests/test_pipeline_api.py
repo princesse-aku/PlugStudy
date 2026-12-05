@@ -1,3 +1,4 @@
+﻿import io
 import pytest
 from fastapi.testclient import TestClient
 
@@ -235,7 +236,7 @@ class TestApi:
         assert course["status"] == "ready" and course["prepStep"] == 4
 
     def test_format_refuse_415(self, client):
-        assert upload(client, "photo.png", b"x").status_code == 415
+        assert upload(client, "photo.heic", b"x").status_code == 415
 
     def test_fichier_vide_400(self, client):
         assert upload(client, "vide.txt", b"").status_code == 400
@@ -327,6 +328,86 @@ class TestAssistantApi:
 
     def test_cours_inconnu_404(self, client):
         assert client.post("/courses/nope/assistant", json={"question": "Bonjour ?"}).status_code == 404
+
+
+def make_image(fmt: str = "PNG", size: tuple[int, int] = (800, 600)) -> bytes:
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.new("RGB", size, "white").save(out, fmt)
+    return out.getvalue()
+
+
+def make_scanned_pdf(pages: int = 2) -> bytes:
+    """PDF fait de photos : chaque page est une image, sans aucun texte."""
+    from PIL import Image
+
+    first = Image.new("RGB", (600, 800), "white")
+    rest = [Image.new("RGB", (600, 800), "white") for _ in range(pages - 1)]
+    out = io.BytesIO()
+    first.save(out, "PDF", save_all=True, append_images=rest)
+    return out.getvalue()
+
+
+class TestImages:
+    def test_une_photo_devient_un_cours(self, store, settings):
+        ai = FakeAI()
+        for name, fmt in (("capture.png", "PNG"), ("photo.jpg", "JPEG"), ("page.webp", "WEBP")):
+            store.set(course_path(UID, COURSE_ID), {"status": "preparing"}, merge=True)
+            course = run(store, settings, ai=ai, name=name, data=make_image(fmt))
+            assert course["status"] == "ready", name
+        assert ai.images_read == 3
+        assert store.list(course_path(UID, COURSE_ID, "notions"))
+
+    def test_une_photo_sans_texte_lisible_est_illisible(self, store, settings):
+        ai = FakeAI()
+        ai.ocr_text = "[ILLISIBLE]"
+        course = run(store, settings, ai=ai, name="photo.jpg", data=make_image("JPEG"))
+        assert (course["status"], course["errorReason"]) == ("error", "unreadable")
+
+    def test_une_photo_avec_trop_peu_de_texte_est_illisible(self, store, settings):
+        ai = FakeAI()
+        ai.ocr_text = "Un mot"
+        course = run(store, settings, ai=ai, name="photo.jpg", data=make_image("JPEG"))
+        assert (course["status"], course["errorReason"]) == ("error", "unreadable")
+
+    def test_une_image_corrompue_est_refusee_sans_planter(self, store, settings):
+        course = run(store, settings, name="photo.jpg", data=b"ce n'est pas une image")
+        assert (course["status"], course["errorReason"]) == ("error", "unreadable")
+
+    def test_un_pdf_de_photos_est_lu_page_par_page(self, store, settings):
+        ai = FakeAI()
+        course = run(store, settings, ai=ai, name="scan.pdf", data=make_scanned_pdf(3))
+        assert course["status"] == "ready"
+        assert ai.images_read == 3
+
+    def test_un_pdf_avec_du_texte_n_appelle_pas_la_lecture_d_images(self, store, settings):
+        ai = FakeAI()
+        assert run(store, settings, ai=ai, name="c.pdf", data=make_pdf(COURSE_TEXT))["status"] == "ready"
+        assert ai.images_read == 0
+
+    def test_nombre_de_pages_lues_limite(self, store, settings):
+        ai = FakeAI()
+        small = settings.model_copy(update={"ocr_max_pages": 2})
+        run(store, small, ai=ai, name="scan.pdf", data=make_scanned_pdf(5))
+        assert ai.images_read == 2
+
+    def test_panne_de_l_ia_pendant_la_lecture(self, store, settings):
+        course = run(store, settings, ai=FakeAI(fail=True), name="photo.jpg", data=make_image("JPEG"))
+        assert (course["status"], course["errorReason"]) == ("error", "ai")
+
+    def test_image_reduite_avant_l_envoi(self):
+        from PIL import Image
+
+        from app.ocr import prepare_image
+
+        out = prepare_image(make_image("PNG", (4000, 3000)), max_px=1800)
+        assert max(Image.open(io.BytesIO(out)).size) == 1800 and out[:2] == b"\xff\xd8"
+
+    def test_upload_http_accepte_les_images_et_refuse_le_reste(self, client):
+        assert upload(client, "photo.heic", b"x").status_code == 415
+        assert upload(client, "anim.gif", b"x").status_code == 415
+        assert upload(client, "photo.jpg", make_image("JPEG")).status_code == 202
 
 
 class TestChatApi:

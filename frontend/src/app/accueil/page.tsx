@@ -87,13 +87,15 @@ export default function AccueilPage() {
         />
       ) : (
         <>
-      <header className="relative flex flex-col gap-0.5 px-5 pb-2 pt-6 md:px-8 md:pt-9">
-        <div className="absolute right-5 top-5 flex items-center gap-2 md:right-8 md:top-8">
+      <header className="flex items-start justify-between gap-3 px-5 pb-2 pt-6 md:px-8 md:pt-9">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <h1 className="font-display text-[26px] font-bold leading-tight md:text-[32px]">{t("Bonjour, {name}", { name: firstName(user) })}</h1>
+          <p className="text-[15px] text-muted">{empty ? t("Commençons par ton premier cours.") : t("Voici où tu en es.")}</p>
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5">
           <LanguageMenu />
           <ThemeToggle />
         </div>
-        <h1 className="font-display text-[26px] font-bold leading-tight md:text-[32px]">{t("Bonjour, {name}", { name: firstName(user) })}</h1>
-        <p className="text-[15px] text-muted">{empty ? t("Commençons par ton premier cours.") : t("Voici où tu en es.")}</p>
       </header>
 
       <div className="flex flex-col gap-3 px-5 pt-2 md:gap-5 md:px-8">

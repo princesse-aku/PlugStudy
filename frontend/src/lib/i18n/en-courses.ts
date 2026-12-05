@@ -56,7 +56,7 @@ export const EN_COURSES: Record<string, string> = {
   "Aucun cours dans cette liste.": "No courses in this list.",
 
   // Ajouter un cours
-  "Ce format n’est pas pris en charge. Choisis un PDF, DOCX, PPT ou TXT.": "This format isn’t supported. Choose a PDF, DOCX, PPT or TXT file.",
+  "Ce format n’est pas pris en charge. Choisis un PDF, DOCX, PPT, TXT ou une photo (JPG, PNG).": "This format isn’t supported. Choose a PDF, DOCX, PPT, TXT file or a photo (JPG, PNG).",
   "Fiche résumée": "Summary sheet",
   Quiz: "Quiz",
   "Plan de révision": "Study plan",
@@ -78,7 +78,7 @@ export const EN_COURSES: Record<string, string> = {
   Autre: "Other",
   "Choisie d’après ta filière. Tu peux la changer.": "Chosen from your field of study. You can change it.",
   "Dépose ton fichier de cours": "Drop your course file",
-  "PDF, DOCX, PPT ou TXT": "PDF, DOCX, PPT or TXT",
+  "PDF, DOCX, PPT, TXT ou photo": "PDF, DOCX, PPT, TXT or photo",
   "Ajouter un fichier": "Add a file",
   "Ajout…": "Adding…",
   "Ajouter": "Add",
@@ -88,7 +88,7 @@ export const EN_COURSES: Record<string, string> = {
   "Impossible de joindre le serveur. Vérifie ta connexion et réessaie.": "Can’t reach the server. Check your connection and try again.",
   "Ta session a expiré. Connecte-toi de nouveau.": "Your session has expired. Sign in again.",
   "Ce fichier est trop volumineux.": "This file is too large.",
-  "Ce format n’est pas pris en charge. Choisis un PDF, DOCX, PPTX ou TXT.": "This format isn’t supported. Choose a PDF, DOCX, PPTX or TXT file.",
+  "Ce format n’est pas pris en charge. Choisis un PDF, DOCX, PPTX, TXT ou une photo (JPG, PNG).": "This format isn’t supported. Choose a PDF, DOCX, PPTX, TXT file or a photo (JPG, PNG).",
   "Trop de demandes. Réessaie dans une minute.": "Too many requests. Try again in a minute.",
   "Le fichier n’a pas pu être envoyé. Réessaie.": "The file couldn’t be sent. Try again.",
 
@@ -113,14 +113,14 @@ export const EN_COURSES: Record<string, string> = {
   "Remplissage…": "Filling…",
   "Remplir avec un contenu d’exemple": "Fill with sample content",
   "Impossible de lire ce fichier": "Can’t read this file",
-  "Le fichier ressemble à une image (PDF scanné ou photo). Choisis un PDF ou un Word avec du texte.":
-    "The file looks like an image (scanned PDF or photo). Choose a PDF or Word file with text.",
+  "Nous n’avons pas réussi à lire de texte sur ce fichier. Prends une photo plus nette, bien éclairée et de face, ou choisis un fichier avec du texte.":
+    "We couldn’t read any text in this file. Take a sharper photo, well lit and straight on, or choose a file with text.",
   "Ce fichier n’a pas pu être ouvert": "This file couldn’t be opened",
   "La préparation a pris trop de temps": "Preparation took too long",
   "La préparation s’est interrompue. Ajoute de nouveau ton fichier : cela prend environ une minute.":
     "Preparation was interrupted. Add your file again: it takes about a minute.",
-  "Formats acceptés : PDF, DOCX, PPTX ou TXT. Les anciens fichiers PPT doivent être enregistrés en PPTX.":
-    "Accepted formats: PDF, DOCX, PPTX or TXT. Old PPT files must be saved as PPTX.",
+  "Formats acceptés : PDF, DOCX, PPTX, TXT ou photo (JPG, PNG). Les anciens fichiers PPT doivent être enregistrés en PPTX.":
+    "Accepted formats: PDF, DOCX, PPTX, TXT or photo (JPG, PNG). Old PPT files must be saved as PPTX.",
   "Aucune notion trouvée": "No concepts found",
   "Nous n’avons pas trouvé de notions dans ce fichier. Vérifie qu’il contient bien du cours.":
     "We couldn’t find any concepts in this file. Check that it contains course material.",
@@ -156,7 +156,7 @@ export const EN_COURSES: Record<string, string> = {
   "Ouvrir la conversation": "Open the conversation",
   "Choisir un autre fichier": "Choose another file",
   "Ce fichier ne peut pas être lu.": "This file can’t be read.",
-  "Formats acceptés : PDF, DOCX, PPTX ou TXT.": "Accepted formats: PDF, DOCX, PPTX or TXT.",
+  "Formats acceptés : PDF, DOCX, PPTX, TXT ou photo (JPG, PNG).": "Accepted formats: PDF, DOCX, PPTX, TXT or photo (JPG, PNG).",
   "Ce fichier est vide": "This file is empty",
   "Choisis un fichier qui contient ton cours.": "Choose a file that contains your course.",
   "Réviser ce cours": "Study this course",

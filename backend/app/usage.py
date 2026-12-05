@@ -29,7 +29,7 @@ ACTIVITIES = (EXTRACTION, SUMMARY_QUIZ, EMBEDDINGS, ASSISTANT)
 
 def activity_of(system: str) -> str:
     """L'activité d'un appel, d'après le début de sa consigne système."""
-    if system.startswith("Tu extrais"):
+    if system.startswith(("Tu extrais", "Tu transcris")):
         return EXTRACTION
     if system.startswith("Tu es l'assistant"):
         return ASSISTANT
@@ -104,6 +104,13 @@ class MeteredAI:
             return self._inner.complete_json(role=role, system=system, user=user, max_tokens=max_tokens)
         finally:
             self._record(activity_of(system))  # un appel refusé ou tronqué a quand même coûté des jetons
+
+    def transcribe(self, image: bytes, language: str = "fr") -> str:
+        check_quota(self._store, self._settings, self._uid)
+        try:
+            return self._inner.transcribe(image, language)
+        finally:
+            self._record(EXTRACTION)  # la lecture des images fait partie de l'analyse du cours
 
     def embed(self, texts: list[str]) -> list[list[float]]:
         check_quota(self._store, self._settings, self._uid)

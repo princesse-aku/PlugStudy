@@ -24,7 +24,7 @@ import { extensionOf, importProblem, nameFromFile, type ImportProblem } from "@/
 import { fileSizeLabel } from "@/lib/time";
 import { CATEGORIES, COURSE_EXTENSIONS, type Category, type Profile } from "@/lib/types";
 
-const FORMAT_ERROR = "Ce format n’est pas pris en charge. Choisis un PDF, DOCX, PPT ou TXT.";
+const FORMAT_ERROR = "Ce format n’est pas pris en charge. Choisis un PDF, DOCX, PPT, TXT ou une photo (JPG, PNG).";
 
 /** Catégorie proposée d'après la filière de l'étudiant (la détection par l'IA viendra avec le backend). */
 function guessCategory(profile: Profile | null): Category {
@@ -176,7 +176,7 @@ export default function AjouterCoursPage() {
         <input
           ref={input}
           type="file"
-          accept=".pdf,.docx,.ppt,.pptx,.txt"
+          accept=".pdf,.docx,.ppt,.pptx,.txt,.jpg,.jpeg,.png,.webp"
           className="hidden"
           tabIndex={-1}
           aria-hidden="true"
@@ -274,7 +274,7 @@ export default function AjouterCoursPage() {
                 <UploadIcon size={32} />
               </span>
               <h2 className="font-display text-lg font-bold">{t("Dépose ton fichier de cours")}</h2>
-              <p className="text-sm leading-relaxed text-muted">{t("PDF, DOCX, PPT ou TXT")}</p>
+              <p className="text-sm leading-relaxed text-muted">{t("PDF, DOCX, PPT, TXT ou photo")}</p>
               <div className="mt-1.5 self-stretch">
                 <Button type="button" variant="secondary" onClick={() => input.current?.click()}>
                   {t("Ajouter un fichier")}

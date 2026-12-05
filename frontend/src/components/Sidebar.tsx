@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { BarsIcon, BookIcon, CalendarIcon, HomeIcon, PlusIcon, UserIcon } from "@/components/Icons";
+import { useRouter } from "next/navigation";
+import { BarsIcon, BookIcon, CalendarIcon, HomeIcon, LogoutIcon, PlusIcon, UserIcon } from "@/components/Icons";
 import { Logo } from "@/components/Logo";
 import { useAuth } from "@/lib/auth-context";
 import { features } from "@/lib/features";
@@ -35,7 +36,8 @@ export const NAV_ITEMS = ALL_ITEMS.filter((item) =>
  */
 export function Sidebar({ active, expanded }: { active: NavItem; expanded: boolean }) {
   const { t } = useI18n();
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
+  const router = useRouter();
   return (
     <aside
       className={`sticky top-0 flex h-dvh shrink-0 flex-col gap-4 border-r border-line bg-card py-6 ${
@@ -68,23 +70,6 @@ export function Sidebar({ active, expanded }: { active: NavItem; expanded: boole
       </nav>
 
       <Link
-        href="/profil"
-        aria-label={expanded ? undefined : t("Profil")}
-        title={expanded ? undefined : t("Profil")}
-        className={`flex items-center gap-3 rounded-xl border border-line p-2 hover:bg-pale ${expanded ? "" : "justify-center"}`}
-      >
-        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-pale font-display text-sm font-bold text-pale2">
-          {initials(user?.displayName ?? null, user?.email ?? null)}
-        </span>
-        {expanded ? (
-          <span className="flex min-w-0 flex-col">
-            <span className="truncate text-sm font-bold text-ink">{user?.displayName ?? t("Ton profil")}</span>
-            <span className="truncate text-xs text-muted">{user?.email}</span>
-          </span>
-        ) : null}
-      </Link>
-
-      <Link
         href="/cours/ajouter"
         aria-label={expanded ? undefined : t("Ajouter un cours")}
         title={expanded ? undefined : t("Ajouter un cours")}
@@ -95,6 +80,38 @@ export function Sidebar({ active, expanded }: { active: NavItem; expanded: boole
         <PlusIcon size={expanded ? 20 : 24} />
         {expanded ? t("Ajouter un cours") : null}
       </Link>
+
+      <div className="flex flex-col gap-1 rounded-xl border border-line p-2">
+        <Link
+          href="/profil"
+          aria-label={expanded ? undefined : t("Profil")}
+          title={expanded ? undefined : t("Profil")}
+          className={`flex items-center gap-3 rounded-lg p-0.5 hover:bg-pale ${expanded ? "" : "justify-center"}`}
+        >
+          <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-pale font-display text-sm font-bold text-pale2">
+            {initials(user?.displayName ?? null, user?.email ?? null)}
+          </span>
+          {expanded ? (
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate text-sm font-bold text-ink">{user?.displayName ?? t("Ton profil")}</span>
+              <span className="truncate text-xs text-muted">{user?.email}</span>
+            </span>
+          ) : null}
+        </Link>
+        <button
+          type="button"
+          aria-label={expanded ? undefined : t("Se déconnecter")}
+          title={expanded ? undefined : t("Se déconnecter")}
+          onClick={async () => {
+            await signOut();
+            router.replace("/connexion");
+          }}
+          className={`flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-danger hover:bg-danger-bg ${expanded ? "" : "justify-center"}`}
+        >
+          <LogoutIcon size={18} />
+          {expanded ? t("Se déconnecter") : null}
+        </button>
+      </div>
     </aside>
   );
 }

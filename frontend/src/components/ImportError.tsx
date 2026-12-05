@@ -43,7 +43,7 @@ export function ImportError({
           {t(message.title)}
         </h2>
         <p className="text-[15px] leading-relaxed">{t(message.text)}</p>
-        <p className="text-[13px] leading-snug text-muted">{t("Formats acceptés : PDF, DOCX, PPTX ou TXT.")}</p>
+        <p className="text-[13px] leading-snug text-muted">{t("Formats acceptés : PDF, DOCX, PPTX, TXT ou photo (JPG, PNG).")}</p>
       </div>
       {action}
     </section>

@@ -54,6 +54,8 @@ class FakeAI:
         self.questions_per_notion = 3  # comme la consigne réelle : 3 questions par notion
         self.calls: list[tuple[str, str]] = []
         self.prompts: list[str] = []  # les consignes système complètes, pour vérifier la langue demandée
+        self.ocr_text = COURSE_TEXT  # ce que la fausse IA « lit » sur une image ("" : rien de lisible)
+        self.images_read = 0
         self.users: list[str] = []  # les messages envoyés à l'IA (le contenu donné pour chaque tâche)
 
     def complete_json(self, *, role: str, system: str, user: str, max_tokens: int = 2000) -> dict[str, Any]:
@@ -90,6 +92,13 @@ class FakeAI:
         if system.startswith("Tu es l'assistant"):
             return {"answer": "Une boucle répète des instructions.", "passage": 1}
         raise AssertionError("appel inattendu")
+
+    def transcribe(self, image: bytes, language: str = "fr") -> str:
+        if self.fail:
+            raise AIError("panne")
+        assert image[:2] == b"\xff\xd8"  # l'image envoyée est un JPEG recompressé
+        self.images_read += 1
+        return self.ocr_text
 
     def embed(self, texts: list[str]) -> list[list[float]]:
         if self.fail or self.no_embeddings:

@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     # Sécurité et limites.
     allowed_origins: str = "http://localhost:3000"  # séparées par des virgules
     max_upload_mb: int = 20  # même limite que le frontend (importProblem)
+    ocr_min_chars: int = 80  # en dessous, une photo ou un scan lu par l'IA est considéré comme illisible
+    ocr_max_pages: int = 15  # pages d'un PDF scanné lues par l'IA (les suivantes sont ignorées)
+    ocr_workers: int = 3  # pages lues en même temps
+    ocr_image_max_px: int = 1800  # côté le plus long d'une image envoyée à l'IA
     min_text_chars: int = 200  # en dessous, le fichier est considéré comme illisible (PDF scanné, photo…)
     rate_limit_per_minute: int = 20
     # Plafond de jetons d'IA par étudiant et par jour (UTC), compté dans Firestore (survit aux redémarrages) ; 0 = sans plafond.

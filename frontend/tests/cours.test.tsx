@@ -134,28 +134,44 @@ describe("Ajouter un cours", () => {
   });
 
   it("repère à l'avance les fichiers illisibles (écran 28 : erreur d'import)", () => {
-    expect(importProblem({ name: "scan_cours.JPG", size: 500 })).toBe("unreadable");
+    expect(importProblem({ name: "scan_cours.JPG", size: 500 })).toBeNull(); // une photo est lue par l'IA
     expect(importProblem({ name: "cours.pdf", size: 0 })).toBe("emptyfile");
     expect(importProblem({ name: "cours.pdf", size: 500 * 1024 * 1024 })).toBeNull(); // pas de limite de taille
   });
 
-  it("une photo de cours ouvre l'erreur d'import : « Ajouter » grisé et un autre fichier à choisir", async () => {
+  it("accepte une photo de cours : le cours se crée comme avec un autre fichier", async () => {
     seed();
     const user = userEvent.setup({ applyAccept: false });
     wrap(<AjouterCoursPage />);
-    await user.upload(await screen.findByTestId("fichier"), new File(["x"], "scan_cours.png", { type: "image/png" }));
-    expect(await screen.findByText("Impossible de lire ce fichier")).toBeTruthy();
-    expect(screen.getByText("scan_cours.png")).toBeTruthy();
-    expect(screen.getByText(/Choisis un PDF ou un Word avec du texte/)).toBeTruthy();
-    expect(screen.getByText("Formats acceptés : PDF, DOCX, PPTX ou TXT.")).toBeTruthy();
+    await user.upload(await screen.findByTestId("fichier"), new File(["x"], "capture_cours.png", { type: "image/png" }));
+    expect(((await screen.findByLabelText("Nom du cours")) as HTMLInputElement).value).toBe("Capture cours");
+    expect(screen.queryByText("Impossible de lire ce fichier")).toBeNull();
+    expect(screen.getByRole("button", { name: "Ajouter" }).hasAttribute("disabled")).toBe(false);
+  });
+
+  it("refuse un format d'image que l'IA ne lit pas (HEIC, GIF)", async () => {
+    seed();
+    const user = userEvent.setup({ applyAccept: false });
+    wrap(<AjouterCoursPage />);
+    await user.upload(await screen.findByTestId("fichier"), new File(["x"], "photo.heic", { type: "image/heic" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("pris en charge");
+    expect(screen.getByRole("alert").textContent).toContain("photo (JPG, PNG)");
+  });
+
+  it("un fichier lisible efface l'erreur d'un fichier vide", async () => {
+    seed();
+    const user = userEvent.setup();
+    wrap(<AjouterCoursPage />);
+    await user.upload(await screen.findByTestId("fichier"), new File([], "vide.pdf", { type: "application/pdf" }));
+    expect(await screen.findByText("Ce fichier est vide")).toBeTruthy();
+    expect(screen.getByText("Formats acceptés : PDF, DOCX, PPTX, TXT ou photo (JPG, PNG).")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Ajouter" }).hasAttribute("disabled")).toBe(true);
     expect(screen.queryByLabelText("Nom du cours")).toBeNull();
     expect(screen.getByRole("button", { name: "Choisir un autre fichier" })).toBeTruthy();
 
-    // Un fichier lisible efface l'erreur et rouvre le formulaire.
     await user.upload(screen.getByTestId("fichier"), pdf);
     expect(((await screen.findByLabelText("Nom du cours")) as HTMLInputElement).value).toBe("Structures de donnees");
-    expect(screen.queryByText("Impossible de lire ce fichier")).toBeNull();
+    expect(screen.queryByText("Ce fichier est vide")).toBeNull();
     expect(screen.getByRole("button", { name: "Ajouter" }).hasAttribute("disabled")).toBe(false);
   });
 

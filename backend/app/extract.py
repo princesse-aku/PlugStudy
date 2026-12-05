@@ -14,7 +14,8 @@ from dataclasses import dataclass, field
 
 logger = logging.getLogger(__name__)
 
-ALLOWED_EXTENSIONS = {"pdf", "docx", "pptx", "ppt", "txt"}
+IMAGE_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}  # lues par l'IA (voir ocr.py)
+ALLOWED_EXTENSIONS = {"pdf", "docx", "pptx", "ppt", "txt"} | IMAGE_EXTENSIONS
 VIRTUAL_PAGE_CHARS = 3000
 
 

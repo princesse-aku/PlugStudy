@@ -74,12 +74,12 @@ export function errorMessage(reason: Course["errorReason"] | ImportProblem): { t
     case "unreadable":
       return {
         title: "Impossible de lire ce fichier",
-        text: "Le fichier ressemble à une image (PDF scanné ou photo). Choisis un PDF ou un Word avec du texte.",
+        text: "Nous n’avons pas réussi à lire de texte sur ce fichier. Prends une photo plus nette, bien éclairée et de face, ou choisis un fichier avec du texte.",
       };
     case "format":
       return {
         title: "Ce fichier n’a pas pu être ouvert",
-        text: "Formats acceptés : PDF, DOCX, PPTX ou TXT. Les anciens fichiers PPT doivent être enregistrés en PPTX.",
+        text: "Formats acceptés : PDF, DOCX, PPTX, TXT ou photo (JPG, PNG). Les anciens fichiers PPT doivent être enregistrés en PPTX.",
       };
     case "empty":
       return {

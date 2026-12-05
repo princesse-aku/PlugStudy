@@ -186,7 +186,7 @@ describe("Cours dont la préparation a échoué", () => {
       expect(title.length).toBeGreaterThan(5);
       expect(text.length).toBeGreaterThan(10);
     }
-    expect(errorMessage("unreadable").text).toContain("PDF scanné");
+    expect(errorMessage("unreadable").text).toContain("photo plus nette");
   });
 
   it("n'apparaît pas dans Mes cours", async () => {
