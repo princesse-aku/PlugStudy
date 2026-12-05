@@ -84,11 +84,6 @@ export function Chatbot() {
 
   const courseId = /^\/cours\/([^/]+)/.exec(pathname)?.[1];
   const courseName = courseId && courseId !== "ajouter" ? courses.find((course) => course.id === courseId)?.name : undefined;
-  const suggestions = [
-    t("Explique-moi la récursivité simplement"),
-    t("Comment bien réviser avant un examen ?"),
-    t("Aide-moi à comprendre les probabilités"),
-  ];
 
   function commit(next: ChatMessage[]) {
     setMessages(next);
@@ -170,24 +165,9 @@ export function Chatbot() {
 
           <div role="log" aria-live="polite" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">
             {messages.length === 0 ? (
-              <>
-                <p className="rounded-2xl bg-pale px-4 py-3 text-[15px] leading-relaxed text-pale2">
+              <p className="rounded-2xl bg-pale px-4 py-3 text-[15px] leading-relaxed text-pale2">
                   {t("Pose-moi n’importe quelle question sur tes études : je t’explique simplement.")}
                 </p>
-                <div className="flex flex-col gap-2">
-                  {suggestions.map((suggestion) => (
-                    <button
-                      key={suggestion}
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void send(suggestion)}
-                      className="min-h-11 rounded-2xl border-[1.5px] border-accent bg-card px-4 py-2 text-left text-[15px] font-semibold text-pale2 hover:bg-pale disabled:opacity-60"
-                    >
-                      {suggestion}
-                    </button>
-                  ))}
-                </div>
-              </>
             ) : null}
 
             {messages.map((message, index) =>

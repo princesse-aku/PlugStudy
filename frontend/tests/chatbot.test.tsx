@@ -60,7 +60,8 @@ describe("Chatbot flottant", () => {
     const user = userEvent.setup();
     const first = wrap();
     await user.click(await screen.findByRole("button", { name: "Ouvrir l’assistant" }));
-    await user.click(screen.getByRole("button", { name: "Explique-moi la récursivité simplement" }));
+    await user.type(screen.getByLabelText("Ta question"), "Explique-moi la récursivité");
+    await user.click(screen.getByRole("button", { name: "Envoyer" }));
     await screen.findByText("Réponse.");
     first.unmount();
 
