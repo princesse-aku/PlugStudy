@@ -82,8 +82,9 @@ describe("Cadre de l'application selon la largeur d'écran", () => {
     const side = container.querySelector("aside") as HTMLElement;
     expect(side).toBeTruthy();
     expect(side.getAttribute("class")).toContain("w-[84px]");
-    // pas de texte visible, mais chaque lien a son nom pour les lecteurs d'écran
-    expect(side.textContent).toBe("");
+    // pas de noms visibles (seulement l'avatar et le code de langue), mais chaque lien a son nom pour les lecteurs d'écran
+    expect(side.textContent).not.toContain("Accueil");
+    expect(side.textContent).not.toContain("Ajouter");
     const menu = within(side);
     expect(menu.getByRole("link", { name: "Accueil" }).getAttribute("aria-current")).toBe("page");
     expect(menu.getByRole("link", { name: "Cours" }).getAttribute("href")).toBe("/cours");

@@ -4,8 +4,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { BarsIcon, BookIcon, CalendarIcon, HomeIcon, PlusIcon, UserIcon } from "@/components/Icons";
 import { Logo } from "@/components/Logo";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { LanguageMenu } from "@/components/landing/LanguageMenu";
+import { useAuth } from "@/lib/auth-context";
 import { features } from "@/lib/features";
 import { useI18n } from "@/lib/i18n";
+
+function initials(name: string | null, email: string | null): string {
+  const words = (name ?? "").trim().split(/\s+/).filter(Boolean);
+  if (words.length > 0) return words.slice(0, 2).map((word) => word.charAt(0).toUpperCase()).join("");
+  return (email ?? "?").charAt(0).toUpperCase();
+}
 
 export type NavItem = "accueil" | "cours" | "planning" | "suivi" | "profil";
 
@@ -28,9 +37,10 @@ export const NAV_ITEMS = ALL_ITEMS.filter((item) =>
  */
 export function Sidebar({ active, expanded }: { active: NavItem; expanded: boolean }) {
   const { t } = useI18n();
+  const { user } = useAuth();
   return (
     <aside
-      className={`sticky top-0 flex h-dvh shrink-0 flex-col gap-6 border-r border-line bg-card py-6 ${
+      className={`sticky top-0 flex h-dvh shrink-0 flex-col gap-4 border-r border-line bg-card py-6 ${
         expanded ? "w-[248px] px-4" : "w-[84px] items-center px-3"
       }`}
     >
@@ -48,16 +58,39 @@ export function Sidebar({ active, expanded }: { active: NavItem; expanded: boole
               aria-current={on ? "page" : undefined}
               aria-label={expanded ? undefined : t(label)}
               title={expanded ? undefined : t(label)}
-              className={`flex min-h-12 items-center rounded-xl transition hover:bg-pale ${
+              className={`relative flex min-h-12 items-center rounded-xl transition hover:bg-pale ${
                 expanded ? "gap-3 px-3" : "justify-center px-3"
               } ${on ? "bg-pale font-bold text-pale2" : "font-medium text-muted hover:text-ink"}`}
             >
+              {on ? <span aria-hidden="true" className="absolute -left-4 top-2.5 h-7 w-1 rounded-r-full bg-accent" /> : null}
               <Icon />
               {expanded ? <span className="text-[15px]">{t(label)}</span> : null}
             </Link>
           );
         })}
       </nav>
+
+      <div className={`flex items-center gap-1 ${expanded ? "justify-between" : "flex-col"}`}>
+        <LanguageMenu side />
+        <ThemeToggle />
+      </div>
+
+      <Link
+        href="/profil"
+        aria-label={expanded ? undefined : t("Profil")}
+        title={expanded ? undefined : t("Profil")}
+        className={`flex items-center gap-3 rounded-xl border border-line p-2 hover:bg-pale ${expanded ? "" : "justify-center"}`}
+      >
+        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-pale font-display text-sm font-bold text-pale2">
+          {initials(user?.displayName ?? null, user?.email ?? null)}
+        </span>
+        {expanded ? (
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate text-sm font-bold text-ink">{user?.displayName ?? t("Ton profil")}</span>
+            <span className="truncate text-xs text-muted">{user?.email}</span>
+          </span>
+        ) : null}
+      </Link>
 
       <Link
         href="/cours/ajouter"
