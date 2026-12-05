@@ -16,7 +16,7 @@ export function BrandPanel() {
       <Logo width={190} />
       <div className="flex max-w-[520px] flex-col gap-3">
         <p className="m-0 font-display text-[34px] font-bold leading-[1.12] tracking-tight xl:text-[38px]">
-          {t("Tes cours sont longs.")}
+          {t("Tes cours sont longs ?")}
           <br />
           <span className="text-accent">{t("Commence par l’essentiel.")}</span>
         </p>

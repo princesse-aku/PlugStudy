@@ -17,7 +17,7 @@ export const EN_LANDING: Record<string, string> = {
   "Thème sombre": "Dark theme",
   "Commencer gratuitement": "Start for free",
   "Ton apprentissage, autrement": "Learning, your way",
-  "Tes cours sont longs.": "Your courses are long.",
+  "Tes cours sont longs ?": "Are your courses long?",
   "Commence par l’essentiel.": "Start with what matters.",
   "De tes documents éparpillés à un parcours de révision qui te ressemble.":
     "From scattered documents to a revision path that fits you.",

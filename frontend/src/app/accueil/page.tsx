@@ -4,14 +4,16 @@ import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { ProgressBar } from "@/components/CourseCard";
 import { BookIcon, CheckIcon, ChevronRightIcon, FileIcon, UploadIcon } from "@/components/Icons";
+import { DesktopHome } from "@/components/home/DesktopHome";
 import { InstallBanner } from "@/components/InstallBanner";
 import { useAuth } from "@/lib/auth-context";
 import { averageProgress, coursesToResume } from "@/lib/courses";
 import { useI18n } from "@/lib/i18n";
 import { firstName } from "@/lib/names";
 import { relativeTime } from "@/lib/time";
-import { useAttempts, useCoursePriorities, useSessions } from "@/lib/data";
+import { useAttempts, useCoursePriorities, usePlans, useSessions } from "@/lib/data";
 import { useCourses } from "@/lib/use-courses";
+import { useMediaQuery, WIDE_QUERY } from "@/lib/use-media";
 
 function Stat({ value, label, muted, progress }: { value: string; label: string; muted?: boolean; progress?: number }) {
   const { t } = useI18n();
@@ -39,6 +41,8 @@ export default function AccueilPage() {
   const progress = averageProgress(courses);
   const { attempts } = useAttempts(user?.uid);
   const { sessions } = useSessions(user?.uid);
+  const { plans } = usePlans(user?.uid);
+  const wide = useMediaQuery(WIDE_QUERY);
 
   // Activité récente : cours ajoutés, séances et quiz, du plus récent au plus ancien.
   const activity = [
@@ -69,6 +73,18 @@ export default function AccueilPage() {
 
   return (
     <AppShell active="accueil" fab={loaded && !empty ? "round" : undefined}>
+      {wide && loaded && !empty ? (
+        <DesktopHome
+          name={firstName(user)}
+          courses={courses}
+          resume={coursesToResume(courses, priorities)}
+          progress={progress}
+          quizCount={attempts.length}
+          activity={activity}
+          plans={plans}
+        />
+      ) : (
+        <>
       <header className="flex flex-col gap-0.5 px-5 pb-2 pt-6 md:px-8 md:pt-9">
         <h1 className="font-display text-[26px] font-bold leading-tight md:text-[32px]">{t("Bonjour, {name}", { name: firstName(user) })}</h1>
         <p className="text-[15px] text-muted">{empty ? t("Commençons par ton premier cours.") : t("Voici où tu en es.")}</p>
@@ -175,6 +191,8 @@ export default function AccueilPage() {
           </div>
         ) : null}
       </div>
+        </>
+      )}
     </AppShell>
   );
 }

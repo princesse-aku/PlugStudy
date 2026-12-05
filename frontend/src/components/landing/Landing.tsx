@@ -87,7 +87,7 @@ export function Landing() {
               {t("Ton apprentissage, autrement")}
             </div>
             <h1 className="mx-auto mb-5 mt-5 max-w-[780px] font-display text-[clamp(32px,7.7vw,44px)] font-bold leading-[1.13] tracking-tight md:text-[clamp(40px,4.3vw,58px)]">
-              {t("Tes cours sont longs.")}
+              {t("Tes cours sont longs ?")}
               <br />
               <span className="text-accent">{t("Commence par l’essentiel.")}</span>
             </h1>

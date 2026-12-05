@@ -158,7 +158,7 @@ describe("Écrans d'entrée (Screen avec entry)", () => {
     const panel = container.querySelector("aside") as HTMLElement;
     expect(panel).toBeTruthy();
     expect(panel.getAttribute("aria-hidden")).toBe("true");
-    expect(panel.textContent).toContain("Tes cours sont longs.");
+    expect(panel.textContent).toContain("Tes cours sont longs ?");
     expect(container.querySelector("main")?.textContent).toContain("Connecte-toi");
     // le titre du formulaire reste le seul titre accessible
     expect(screen.getByRole("heading", { name: "Connecte-toi" })).toBeTruthy();
