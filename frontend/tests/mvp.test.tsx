@@ -4,7 +4,6 @@ import { router } from "./setup";
 import { AuthProvider } from "@/lib/auth-context";
 import { features } from "@/lib/features";
 import AccueilPage from "@/app/accueil/page";
-import AssistantPage from "@/app/cours/[id]/assistant/page";
 import CoursDetailPage from "@/app/cours/[id]/page";
 import CoursPage from "@/app/cours/page";
 import PreparationPage from "@/app/preparation/page";
@@ -93,26 +92,26 @@ describe("Navigation du MVP", () => {
     expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual(["Accueil", "Cours", "Planning", "Suivi", "Profil"]);
   });
 
-  it("le détail du cours a les onglets Fiche, Quiz et IA", async () => {
+  it("le détail du cours n'a que les onglets Fiche et Quiz", async () => {
     seed();
     wrap(<CoursDetailPage />);
     const tabs = await screen.findByRole("navigation", { name: "Sections du cours" });
-    expect(within(tabs).getAllByRole("link").map((link) => link.textContent)).toEqual(["Fiche", "Quiz", "IA"]);
+    expect(within(tabs).getAllByRole("link").map((link) => link.textContent)).toEqual(["Fiche", "Quiz"]);
   });
 
-  it("une adresse ?onglet=ia ouvre l'onglet IA", async () => {
+  it("une adresse ?onglet=ia retombe sur la fiche", async () => {
     seed();
     window.history.pushState({}, "", "/?onglet=ia");
     wrap(<CoursDetailPage />);
-    expect(await screen.findByText("Pour démarrer")).toBeTruthy();
-    expect(screen.queryByText("Résumé du cours")).toBeNull();
+    expect(await screen.findByText("Résumé du cours")).toBeTruthy();
+    expect(screen.queryByText("Pour démarrer")).toBeNull();
   });
 
-  it("la séance propose « Poser une question »", async () => {
+  it("la séance n'a pas de « Poser une question » (l'assistant est le chatbot flottant)", async () => {
     seed();
     wrap(<SeancePage />);
     expect(await screen.findByText("Notion 1 sur 4")).toBeTruthy();
-    expect(screen.getByText("Poser une question")).toBeTruthy();
+    expect(screen.queryByText("Poser une question")).toBeNull();
     expect(screen.getByRole("button", { name: "Passer au quiz" })).toBeTruthy();
   });
 
@@ -137,18 +136,11 @@ describe("Navigation du MVP", () => {
   });
 });
 
-describe("Suivi et assistant : adresse tapée à la main", () => {
+describe("Suivi : adresse tapée à la main", () => {
   it("le Suivi s'affiche", async () => {
     seed();
     wrap(<SuiviPage />);
     expect(await screen.findByText("Progression globale")).toBeTruthy();
     expect(router.replace).not.toHaveBeenCalledWith("/accueil");
-  });
-
-  it("l'assistant s'affiche", async () => {
-    seed();
-    wrap(<AssistantPage />);
-    expect(await screen.findByLabelText("Ta question")).toBeTruthy();
-    expect(router.replace).not.toHaveBeenCalledWith("/cours/c1");
   });
 });

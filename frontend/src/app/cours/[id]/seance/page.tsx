@@ -1,16 +1,14 @@
 "use client";
 
-import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useRef, useState } from "react";
 import { Button } from "@/components/Button";
 import { DemoBanner } from "@/components/DemoBanner";
-import { MessageIcon, FlagIcon } from "@/components/Icons";
+import { FlagIcon } from "@/components/Icons";
 import { ProgressBar } from "@/components/CourseCard";
 import { BackHeader, ImportanceBadge, Notice, SourceChip } from "@/components/Revision";
 import { Screen } from "@/components/Screen";
 import { saveReport, saveStudyTime, useNotions } from "@/lib/data";
-import { features } from "@/lib/features";
 import { useI18n } from "@/lib/i18n";
 import { importanceOf, sessionNotions } from "@/lib/revision";
 import { useCourseScreen } from "@/lib/use-courses";
@@ -114,17 +112,7 @@ function Seance() {
         ) : null}
 
         <div className="flex items-center justify-between gap-2">
-          {features.assistant ? (
-            <Link
-              href={`/cours/${id}/assistant?notion=${notion.id}`}
-              className="flex min-h-11 items-center gap-2 text-[15px] font-semibold text-deep"
-            >
-              <MessageIcon size={20} />
-              {t("Poser une question")}
-            </Link>
-          ) : (
-            <span />
-          )}
+          <span />
           <button
             type="button"
             disabled={isReported}

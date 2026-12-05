@@ -329,6 +329,31 @@ class TestAssistantApi:
         assert client.post("/courses/nope/assistant", json={"question": "Bonjour ?"}).status_code == 404
 
 
+class TestChatApi:
+    def chat(self, client, **body):
+        return client.post("/chat", json={"question": "C'est quoi une boucle ?", **body})
+
+    def test_repond_sans_cours(self, client):
+        response = self.chat(client)
+        assert response.status_code == 200 and response.json()["text"]
+
+    def test_accepte_historique_et_nom_de_cours(self, client):
+        history = [{"role": "user", "text": "Bonjour"}, {"role": "assistant", "text": "Salut !"}]
+        assert self.chat(client, history=history, courseName="Algorithmique", language="en").status_code == 200
+
+    def test_donnees_invalides_422(self, client):
+        assert self.chat(client, question="?").status_code == 422
+        assert self.chat(client, history=[{"role": "system", "text": "x"}]).status_code == 422
+        assert self.chat(client, language="de").status_code == 422
+
+    def test_sans_jeton_401(self):
+        assert TestClient(app).post("/chat", json={"question": "Bonjour ?"}).status_code == 401
+
+    def test_panne_de_l_ia_503(self, client):
+        app.dependency_overrides[get_ai] = lambda: FakeAI(fail=True)
+        assert self.chat(client).status_code == 503
+
+
 class TestLongCourse:
     def test_les_tranches_sont_traitees_ensemble_dans_l_ordre(self, settings):
         import threading

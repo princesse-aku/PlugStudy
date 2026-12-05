@@ -89,6 +89,30 @@ export async function askAssistant(courseId: string, question: string): Promise<
   }
 }
 
+/** Une phrase de la conversation du chatbot (envoyée au serveur pour garder le fil). */
+export interface ChatTurn {
+  role: "user" | "assistant";
+  text: string;
+}
+
+/** Réponse du chatbot général (connaissances du modèle) ; null si le backend n'est pas branché ou ne répond pas. */
+export async function askChat(question: string, history: ChatTurn[], courseName?: string, language: "fr" | "en" = "fr"): Promise<string | null> {
+  const headers = await authHeaders();
+  if (!headers) return null;
+  try {
+    const response = await fetch(`${apiUrl()}/chat`, {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({ question, history: history.slice(-6), courseName, language }),
+    });
+    if (!response.ok) return null;
+    const data = (await response.json()) as { text?: unknown };
+    return typeof data.text === "string" && data.text.trim() ? data.text : null;
+  } catch {
+    return null;
+  }
+}
+
 export interface Grade {
   correct: boolean;
   feedback: string;

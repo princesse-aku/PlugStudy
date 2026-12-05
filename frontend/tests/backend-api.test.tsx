@@ -4,9 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { router } from "./setup";
 import { AuthProvider } from "@/lib/auth-context";
 import { backend, UserFacingError } from "@/lib/backend";
-import { askAssistant, gradeAnswer, rephraseQuestions, sendCourseFile } from "@/lib/api";
+import { askChat, gradeAnswer, rephraseQuestions, sendCourseFile } from "@/lib/api";
 import AjouterCoursPage from "@/app/cours/ajouter/page";
-import AssistantPage from "@/app/cours/[id]/assistant/page";
 import CoursDetailPage from "@/app/cours/[id]/page";
 import CoursPage from "@/app/cours/page";
 import { buildSampleContent } from "@/lib/sample-content";
@@ -107,18 +106,17 @@ describe("Appels au backend", () => {
     await expect(sendCourseFile("c1", file)).rejects.toThrow("Impossible de joindre le serveur");
   });
 
-  it("interroge l'assistant et renvoie texte et source", async () => {
-    fetchMock.mockResolvedValue(ok({ text: "Une boucle répète.", source: "Algorithmique, chap. 2, p. 8" }));
-    expect(await askAssistant("c1", "C’est quoi une boucle ?")).toEqual({ text: "Une boucle répète.", source: "Algorithmique, chap. 2, p. 8" });
+  it("interroge le chatbot avec l'historique et renvoie le texte", async () => {
+    fetchMock.mockResolvedValue(ok({ text: "Une boucle répète." }));
+    const history = [{ role: "user" as const, text: "Salut" }, { role: "assistant" as const, text: "Bonjour !" }];
+    expect(await askChat("C'est quoi une boucle ?", history, "Algorithmique", "en")).toBe("Une boucle répète.");
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe("http://api.test/courses/c1/assistant");
-    expect(JSON.parse(init.body)).toEqual({ question: "C’est quoi une boucle ?" });
-    fetchMock.mockResolvedValue(ok({ text: "Je ne trouve pas.", source: null }));
-    expect(await askAssistant("c1", "Question ?")).toEqual({ text: "Je ne trouve pas." });
+    expect(url).toBe("http://api.test/chat");
+    expect(JSON.parse(init.body)).toEqual({ question: "C'est quoi une boucle ?", history, courseName: "Algorithmique", language: "en" });
     fetchMock.mockResolvedValue(ok({}, 503));
-    expect(await askAssistant("c1", "Question ?")).toBeNull();
+    expect(await askChat("Question ?", [])).toBeNull();
     fetchMock.mockRejectedValue(new Error("réseau"));
-    expect(await askAssistant("c1", "Question ?")).toBeNull();
+    expect(await askChat("Question ?", [])).toBeNull();
   });
 
   it("fait corriger une réponse écrite, et renvoie null quand le serveur ne répond pas (correction sur place)", async () => {
@@ -202,31 +200,3 @@ describe("Cours dont la préparation a échoué", () => {
   });
 });
 
-describe("Assistant relié au backend", () => {
-  function seedReady() {
-    const { notions } = buildSampleContent("Algorithmique");
-    seed([course({ status: "ready" })]);
-    write(`plugstudy:demo:col:users/${UID}/courses/c1/notions`, notions);
-  }
-
-  it("affiche la réponse et la source du serveur", async () => {
-    seedReady();
-    fetchMock.mockResolvedValue(ok({ text: "Réponse du serveur sur les boucles.", source: "Algorithmique, chap. 2, p. 8" }));
-    const user = userEvent.setup();
-    wrap(<AssistantPage />);
-    await user.type(await screen.findByLabelText("Ta question"), "C’est quoi une boucle ?");
-    await user.click(screen.getByRole("button", { name: "Envoyer" }));
-    expect(await screen.findByText("Réponse du serveur sur les boucles.")).toBeTruthy();
-    expect(screen.getByText("Algorithmique, chap. 2, p. 8")).toBeTruthy();
-  });
-
-  it("retombe sur la recherche dans les notions si le serveur ne répond pas", async () => {
-    seedReady();
-    fetchMock.mockRejectedValue(new Error("réseau"));
-    const user = userEvent.setup();
-    wrap(<AssistantPage />);
-    await user.type(await screen.findByLabelText("Ta question"), "C’est quoi une boucle ?");
-    await user.click(screen.getByRole("button", { name: "Envoyer" }));
-    expect(await screen.findByText(/tant qu’une condition est vraie/)).toBeTruthy();
-  });
-});

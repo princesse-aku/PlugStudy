@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { router } from "./setup";
 import { AuthProvider } from "@/lib/auth-context";
 import CoursDetailPage from "@/app/cours/[id]/page";
-import AssistantPage from "@/app/cours/[id]/assistant/page";
 import {
   averageQuizScore,
   courseSubtitle,
@@ -174,7 +173,7 @@ describe("Détail du cours : Fiche (écran 15)", () => {
     expect(screen.getByRole("link", { name: "Réviser ce cours" }).getAttribute("href")).toBe("/cours/c1/seance");
     expect(screen.getByRole("link", { name: "Fiche" }).getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("link", { name: "Quiz" }).getAttribute("href")).toBe("/cours/c1?onglet=quiz");
-    expect(screen.getByRole("link", { name: "IA" }).getAttribute("href")).toBe("/cours/c1?onglet=ia");
+    expect(screen.queryByRole("link", { name: "IA" })).toBeNull();
   });
 });
 
@@ -215,29 +214,6 @@ describe("Détail du cours : Quiz (écran 16)", () => {
   });
 });
 
-describe("Détail du cours : IA (écran 17)", () => {
-  it("propose des questions pour démarrer, les conversations récentes et un champ de saisie", async () => {
-    seed();
-    write(`plugstudy:demo:col:users/${UID}/courses/c1/messages`, [
-      { id: "m1", role: "user", text: "C’est quoi une boucle ?", at: Date.now() - 86400000 },
-      { id: "m2", role: "assistant", text: "Réponse", at: Date.now() - 86399000 },
-    ]);
-    window.history.pushState({}, "", "/?onglet=ia");
-    const user = userEvent.setup();
-    wrap(<CoursDetailPage />);
-    expect(await screen.findByText("Pour démarrer")).toBeTruthy();
-    expect(screen.getByText("Pose-moi une question sur Algorithmique. Je réponds uniquement avec ton cours.")).toBeTruthy();
-    const starter = screen.getByRole("link", { name: "Explique-moi « Récursivité »" });
-    expect(starter.getAttribute("href")).toBe(`/cours/c1/assistant?q=${encodeURIComponent("Explique-moi « Récursivité »")}`);
-    expect(screen.getByText("Dernières conversations")).toBeTruthy();
-    expect(screen.getByText("Hier")).toBeTruthy();
-
-    await user.type(screen.getByLabelText("Ta question"), "C’est quoi un tableau ?");
-    await user.click(screen.getByRole("button", { name: "Ouvrir la conversation" }));
-    expect(router.push).toHaveBeenCalledWith(`/cours/c1/assistant?q=${encodeURIComponent("C’est quoi un tableau ?")}`);
-  });
-});
-
 describe("Cours introuvable", () => {
   it("le dit clairement", async () => {
     seed();
@@ -247,12 +223,3 @@ describe("Cours introuvable", () => {
   });
 });
 
-describe("Assistant : question venue du détail du cours", () => {
-  it("envoie la question une seule fois et répond avec le cours", async () => {
-    seed();
-    window.history.pushState({}, "", `/?q=${encodeURIComponent("C’est quoi une boucle ?")}`);
-    wrap(<AssistantPage />);
-    expect(await screen.findByText("Algorithmique, chap. 2, p. 8")).toBeTruthy();
-    await waitFor(() => expect(read(`plugstudy:demo:col:users/${UID}/courses/c1/messages`)).toHaveLength(2));
-  });
-});

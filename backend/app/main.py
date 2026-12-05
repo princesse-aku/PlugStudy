@@ -25,7 +25,7 @@ from app.admin_auth import router as admin_auth_router
 from app.auth import current_uid, get_store
 from app.config import Settings, get_settings
 from app.extract import ALLOWED_EXTENSIONS, extension_of
-from app.generate import answer_question, grade_written_answer, not_found_message, rephrase_questions
+from app.generate import answer_question, chat_answer, grade_written_answer, not_found_message, rephrase_questions
 from app.pipeline import process_course
 from app.recovery import recover_in_background
 from app.retrieval import top_by_embedding, top_by_words
@@ -47,6 +47,22 @@ def get_ai() -> AIClient:
 
 class AssistantRequest(BaseModel):
     question: str = Field(min_length=2, max_length=500)
+
+
+class ChatTurn(BaseModel):
+    role: str = Field(pattern="^(user|assistant)$")
+    text: str = Field(max_length=2000)
+
+
+class ChatRequest(BaseModel):
+    question: str = Field(min_length=2, max_length=500)
+    history: list[ChatTurn] = Field(default_factory=list, max_length=12)
+    courseName: str | None = Field(default=None, max_length=120)
+    language: str = Field(default="fr", pattern="^(fr|en)$")
+
+
+class ChatReply(BaseModel):
+    text: str
 
 
 class GradeRequest(BaseModel):
@@ -230,6 +246,25 @@ def assistant(
     except AIError:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "L'assistant est momentanément indisponible.") from None
     return AssistantReply(**reply)
+
+
+@app.post("/chat", response_model=ChatReply)
+def chat(
+    body: ChatRequest,
+    uid: str = Depends(current_uid),
+    store: Store = Depends(get_store),
+    ai: AIClient = Depends(get_ai),
+    settings: Settings = Depends(get_settings),
+) -> ChatReply:
+    """Chatbot général de l'application : répond avec les connaissances du modèle (pas limité à un cours)."""
+    ai = MeteredAI(ai, store, settings, uid)
+    try:
+        text = chat_answer(ai, body.question.strip(), [turn.model_dump() for turn in body.history], body.courseName, body.language)
+    except QuotaExceeded:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, _quota_message()) from None
+    except AIError:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "L'assistant est momentanément indisponible.") from None
+    return ChatReply(text=text)
 
 
 @app.post("/courses/{course_id}/grade", response_model=GradeReply)

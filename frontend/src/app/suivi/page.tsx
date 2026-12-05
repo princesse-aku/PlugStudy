@@ -115,7 +115,7 @@ export default function SuiviPage() {
             Ajoute un cours pour suivre ta progression.
           </p>
         ) : (
-          <ul className="grid gap-3 rounded-2xl border border-line bg-card p-4 md:gap-5 md:p-6 lg:grid-cols-2">
+          <ul className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-4 md:gap-5 md:p-6">
             {courses.map((course) => (
               <li key={course.id} className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between text-[15px]">

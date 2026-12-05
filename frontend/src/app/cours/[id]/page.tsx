@@ -1,31 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState, type FormEvent } from "react";
+import { useParams, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { Button } from "@/components/Button";
 import { ProgressBar } from "@/components/CourseCard";
 import { DemoBanner } from "@/components/DemoBanner";
 import { ImportError } from "@/components/ImportError";
-import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, LockIcon, MessageIcon, SendIcon } from "@/components/Icons";
+import { CheckIcon, ChevronLeftIcon, LockIcon } from "@/components/Icons";
 import { ImportanceBadge, Notice } from "@/components/Revision";
 import { Screen } from "@/components/Screen";
-import { useAttempts, useMessages, useNotions, usePlans, seedSampleContent } from "@/lib/data";
+import { useAttempts, useNotions, usePlans, seedSampleContent } from "@/lib/data";
 import { plannedQuizzes, sessionTitle, weekdayShortDate, type PlannedQuiz } from "@/lib/planning";
-import { averageQuizScore, courseSubtitle, errorMessage, notionsToStrengthen, prepSteps, recentConversations, starterQuestions } from "@/lib/detail";
+import { averageQuizScore, courseSubtitle, errorMessage, notionsToStrengthen, prepSteps } from "@/lib/detail";
 import { useI18n } from "@/lib/i18n";
 import { generalUnlocked, importanceOf, rankNotions } from "@/lib/revision";
-import { features } from "@/lib/features";
 import { sampleContentAvailable } from "@/lib/sample-content";
-import { dayLabel, relativeTime, shortDateOf } from "@/lib/time";
+import { relativeTime, shortDateOf } from "@/lib/time";
 import { useCourseScreen } from "@/lib/use-courses";
 
-type Tab = "fiche" | "quiz" | "ia";
+type Tab = "fiche" | "quiz";
 const TABS: { id: Tab; label: string }[] = [
   { id: "fiche", label: "Fiche" },
   { id: "quiz", label: "Quiz" },
-  { id: "ia", label: "IA" },
-].filter((item) => item.id !== "ia" || features.assistant) as { id: Tab; label: string }[];
+];
 
 const cta =
   "flex min-h-[52px] w-full items-center justify-center rounded-[14px] bg-accent px-4 text-base font-semibold text-on-accent hover:bg-accent-hover";
@@ -33,16 +31,13 @@ const cta =
 function Detail() {
   const { id } = useParams<{ id: string }>();
   const { t, lang } = useI18n();
-  const router = useRouter();
   const param = useSearchParams().get("onglet");
-  const tab: Tab = param === "quiz" ? "quiz" : param === "ia" && features.assistant ? "ia" : "fiche";
+  const tab: Tab = param === "quiz" ? "quiz" : "fiche";
   const state = useCourseScreen(id);
   const uid = state.phase === "ready" ? state.user.uid : undefined;
   const { items: notions } = useNotions(uid, id);
   const { attempts: allAttempts } = useAttempts(uid);
   const { plans } = usePlans(uid);
-  const { messages } = useMessages(uid, id);
-  const [question, setQuestion] = useState("");
   const [seeding, setSeeding] = useState(false);
 
   if (state.phase === "waiting") return <Screen app nav="cours" />;
@@ -75,12 +70,6 @@ function Detail() {
   const generalLocked = (!nextQuiz || nextQuiz.session.kind !== "quiz") && notions.length > 0 && !generalUnlocked(notions);
 
   const go = (name: Tab) => `/cours/${id}${name === "fiche" ? "" : `?onglet=${name}`}`;
-
-  function ask(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const text = question.trim();
-    if (text) router.push(`/cours/${id}/assistant?q=${encodeURIComponent(text)}`);
-  }
 
   return (
     <Screen app nav="cours">
@@ -307,77 +296,9 @@ function Detail() {
             ) : null}
           </div>
         ) : null}
-
-        {!waiting && tab === "ia" ? (
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center gap-3 rounded-2xl bg-pale px-4 py-3.5">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent">
-                <MessageIcon />
-              </span>
-              <p className="text-[15px] leading-snug text-pale2">
-                {t("Pose-moi une question sur {name}. Je réponds uniquement avec ton cours.", { name: course.name })}
-              </p>
-            </div>
-
-            {starterQuestions(notions, lang).length > 0 ? (
-              <>
-                <h2 className="font-display text-lg font-bold">{t("Pour démarrer")}</h2>
-                {starterQuestions(notions, lang).map((text) => (
-                  <Link
-                    key={text}
-                    href={`/cours/${id}/assistant?q=${encodeURIComponent(text)}`}
-                    className="flex min-h-[52px] items-center justify-between gap-2 rounded-[14px] border-[1.5px] border-accent bg-card px-4 text-[15px] font-semibold text-pale2"
-                  >
-                    <span>{text}</span>
-                    <ChevronRightIcon size={18} />
-                  </Link>
-                ))}
-              </>
-            ) : null}
-
-            {recentConversations(messages).length > 0 ? (
-              <>
-                <h2 className="mt-1 font-display text-lg font-bold">{t("Dernières conversations")}</h2>
-                <ul className="flex flex-col">
-                  {recentConversations(messages).map((conversation) => (
-                    <li key={conversation.text} className="border-b border-line">
-                      <Link
-                        href={`/cours/${id}/assistant`}
-                        className="flex min-h-[52px] items-center justify-between gap-2 px-1 text-[15px]"
-                      >
-                        <span>{conversation.text}</span>
-                        <span className="shrink-0 text-[13px] text-muted">{dayLabel(conversation.at, Date.now(), lang)}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            ) : null}
-          </div>
-        ) : null}
       </div>
 
-      {tab === "ia" && !waiting ? (
-        <form onSubmit={ask} className="flex items-center gap-2.5 border-t border-line bg-card px-4 pb-4 pt-2.5">
-          <input
-            type="text"
-            aria-label={t("Ta question")}
-            placeholder={t("Pose ta question sur ce cours")}
-            autoComplete="off"
-            value={question}
-            onChange={(event) => setQuestion(event.target.value)}
-            className="h-12 min-w-0 flex-1 rounded-3xl border border-field bg-page px-[18px] text-[15px] text-ink placeholder:text-muted"
-          />
-          <button
-            type="submit"
-            aria-label={t("Ouvrir la conversation")}
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent"
-          >
-            <SendIcon />
-          </button>
-        </form>
-      ) : (
-        <div className="px-5 pb-6 pt-2.5">
+      <div className="px-5 pb-6 pt-2.5">
           {failed ? (
             <Link href="/cours/ajouter" className={cta}>
               {t("Choisir un autre fichier")}
@@ -406,13 +327,12 @@ function Detail() {
               {t("Réviser ce cours")}
             </Link>
           )}
-        </div>
-      )}
+      </div>
     </Screen>
   );
 }
 
-/** Écrans 14 à 17 · Détail du cours : en préparation, puis onglets Fiche, Quiz et IA. */
+/** Écrans 14 à 17 · Détail du cours : en préparation, puis onglets Fiche et Quiz. */
 export default function CoursDetailPage() {
   return (
     <Suspense fallback={<Screen app nav="cours" />}>

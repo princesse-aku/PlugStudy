@@ -7,7 +7,6 @@ import NotionsPage from "@/app/cours/[id]/notions/page";
 import SeancePage from "@/app/cours/[id]/seance/page";
 import QuizPage from "@/app/cours/[id]/quiz/page";
 import ResultatPage from "@/app/cours/[id]/resultat/page";
-import AssistantPage from "@/app/cours/[id]/assistant/page";
 import SuiviPage from "@/app/suivi/page";
 import ProfilPage from "@/app/profil/page";
 import { dailyMinutes, formatMinutes, totalMinutes, weeklyMinutes } from "@/lib/activity";
@@ -394,48 +393,6 @@ describe("Quiz (écran 20) puis résultat (écran 26)", () => {
     window.history.pushState({}, "", "/?tentative=nope");
     wrap(<ResultatPage />);
     expect(await screen.findByText("Ce résultat est introuvable.")).toBeTruthy();
-  });
-});
-
-describe("Assistant (écran 21)", () => {
-  it("répond avec le cours et cite la source", async () => {
-    seed();
-    const user = userEvent.setup();
-    wrap(<AssistantPage />);
-    expect(await screen.findByText("Les réponses viennent uniquement de ton cours Algorithmique.")).toBeTruthy();
-    await user.type(screen.getByLabelText("Ta question"), "C’est quoi une boucle ?");
-    await user.click(screen.getByRole("button", { name: "Envoyer" }));
-    expect(await screen.findByText("Algorithmique, chap. 2, p. 8")).toBeTruthy();
-    expect(screen.getByText("C’est quoi une boucle ?")).toBeTruthy();
-    expect(screen.getByText(/tant qu’une condition est vraie/)).toBeTruthy();
-    expect(read(`plugstudy:demo:col:users/${UID}/courses/c1/messages`)).toHaveLength(2);
-  });
-
-  it("dit quand l'information n'est pas dans le cours", async () => {
-    seed();
-    const user = userEvent.setup();
-    wrap(<AssistantPage />);
-    await user.type(await screen.findByLabelText("Ta question"), "Qui a gagné la coupe du monde ?");
-    await user.click(screen.getByRole("button", { name: "Envoyer" }));
-    expect(await screen.findByText(/Je ne trouve pas ça dans ton cours Algorithmique/)).toBeTruthy();
-  });
-
-  it("propose une question sur la notion en cours depuis la séance", async () => {
-    seed();
-    window.history.pushState({}, "", "/?notion=recursivite");
-    wrap(<AssistantPage />);
-    await waitFor(() => expect((screen.getByLabelText("Ta question") as HTMLInputElement).value).toBe("Peux-tu m’expliquer « Récursivité » ?"));
-  });
-
-  it("explique autrement à partir de la dernière notion", async () => {
-    seed();
-    const user = userEvent.setup();
-    wrap(<AssistantPage />);
-    await user.type(await screen.findByLabelText("Ta question"), "boucle");
-    await user.click(screen.getByRole("button", { name: "Envoyer" }));
-    await screen.findByText("Algorithmique, chap. 2, p. 8");
-    await user.click(screen.getByRole("button", { name: "Explique-moi autrement" }));
-    expect(await screen.findByText(/Autrement dit : Pense à un compteur/)).toBeTruthy();
   });
 });
 
