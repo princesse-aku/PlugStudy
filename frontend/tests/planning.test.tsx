@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+﻿import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { router } from "./setup";
@@ -276,7 +276,7 @@ describe("Planning, vue Mois (écran 23)", () => {
     expect(within(calendar).getByText(/^10/).textContent).toContain("Prévu");
 
     // Lundi et mardi sont faits et passés : seules les révisions à venir sont listées.
-    const list = screen.getByRole("heading", { name: "Révisions prévues" }).nextElementSibling as HTMLElement;
+    const list = screen.getByRole("heading", { name: "Révisions prévues" }).parentElement!.parentElement as HTMLElement;
     const cards = within(list).getAllByRole("listitem");
     expect(cards).toHaveLength(3);
     expect(within(cards[0]).getByText("Chapitre 2")).toBeTruthy();
@@ -301,7 +301,7 @@ describe("Planning, vue Mois (écran 23)", () => {
     expect(sessions).toHaveLength(1);
     expect(sessions[0]).toMatchObject({ courseId: "c1", minutes: 60 });
     await waitFor(() => expect(screen.queryByRole("button", { name: "Marquer comme fait : Algorithmique, Chapitre 2" })).toBeNull());
-    const list = screen.getByRole("heading", { name: "Révisions prévues" }).nextElementSibling as HTMLElement;
+    const list = screen.getByRole("heading", { name: "Révisions prévues" }).parentElement!.parentElement as HTMLElement;
     expect(within(within(list).getAllByRole("listitem")[0]).getByText("Fait")).toBeTruthy();
   });
 

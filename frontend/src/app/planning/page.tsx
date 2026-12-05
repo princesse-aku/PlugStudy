@@ -164,9 +164,14 @@ function MonthView({
   const weeks = monthGrid(cursor);
   const initials = weekdayInitials(lang);
   const list = upcoming(entries, today);
+  const [layout, setLayout] = useState<"grille" | "liste">("grille");
+  const layouts: { id: "grille" | "liste"; label: string }[] = [
+    { id: "grille", label: t("Grille") },
+    { id: "liste", label: t("Liste") },
+  ];
   return (
-    <div className="flex flex-col gap-3 px-5 pt-3 md:px-8 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
-      <section className="rounded-2xl border border-line bg-card p-3">
+    <div className="flex flex-col gap-3 px-5 pt-3 md:gap-6 md:px-8 md:pb-4">
+      <section className="rounded-2xl border border-line bg-card p-3 md:mx-auto md:w-full md:max-w-[640px]">
         <PeriodNav
           title={monthTitle(cursor, lang)}
           previous={t("Mois précédent")}
@@ -236,13 +241,30 @@ function MonthView({
       </section>
 
       <div className="flex flex-col gap-3">
-      <h2 className="font-display text-lg font-bold">{t("Révisions prévues")}</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-display text-lg font-bold">{t("Révisions prévues")}</h2>
+        <div role="group" aria-label={t("Affichage des révisions")} className="hidden rounded-full bg-pale p-1 md:flex">
+          {layouts.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={layout === item.id}
+              onClick={() => setLayout(item.id)}
+              className={`flex min-h-10 items-center rounded-full px-4 text-sm ${
+                layout === item.id ? "bg-card font-bold text-ink shadow-sm" : "font-medium text-pale2"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </div>
       {list.length === 0 ? (
         <p className="rounded-2xl border border-line bg-card px-4 py-5 text-center text-[15px] leading-relaxed text-muted">
           {t("Rien de prévu pour l’instant.")}
         </p>
       ) : (
-        <ul className="flex flex-col gap-2.5">
+        <ul className={`flex flex-col gap-2.5 ${layout === "grille" ? "md:grid md:grid-cols-2 xl:grid-cols-3" : ""}`}>
           {list.map((entry) => (
             <SessionCard
               key={`${entry.plan.courseId}:${entry.index}`}

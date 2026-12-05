@@ -1,5 +1,8 @@
 /** Planning : réglages (écran 22), vue Mois (23) et vue Semaine (29). */
 export const EN_PLANNING: Record<string, string> = {
+  Grille: "Grid",
+  Liste: "List",
+  "Affichage des révisions": "Reviews layout",
   // Contenu des sessions (lib/planning.ts)
   "{n} session d’{duree}": "{n} session of {duree}",
   "{n} session de {duree}": "{n} session of {duree}",
