@@ -57,7 +57,7 @@ export function LanguageMenu() {
         <div
           role="menu"
           aria-label={t("Choisir la langue")}
-          className="absolute right-0 top-full z-50 mt-2 w-48 overflow-hidden rounded-xl border border-line bg-card p-1.5 shadow-lg"
+          className="absolute right-0 top-full z-50 mt-2 w-48 overflow-hidden rounded-xl border border-line bg-card p-1.5 text-ink shadow-lg"
         >
           {LANGUAGES.map((item) => (
             <button

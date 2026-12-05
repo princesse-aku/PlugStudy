@@ -148,7 +148,7 @@ describe("Ajouter un cours avec le backend", () => {
     const user = userEvent.setup();
     wrap(<AjouterCoursPage />);
     await user.upload(await screen.findByTestId("fichier"), file);
-    await user.click(await screen.findByRole("button", { name: "Créer le cours" }));
+    await user.click(await screen.findByRole("button", { name: "Ajouter" }));
   }
 
   it("envoie le fichier au backend puis ouvre Mes cours", async () => {

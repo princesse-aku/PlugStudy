@@ -84,7 +84,7 @@ export default function AjouterCoursPage() {
 
   function choose(picked: File | undefined) {
     if (!picked) return;
-    // Photo, scan, fichier vide ou trop gros : l'écran « Erreur d'import » (le bouton « Créer le cours » reste grisé).
+    // Photo, scan, fichier vide ou trop gros : l'écran « Erreur d'import » (le bouton « Ajouter » reste grisé).
     const found = importProblem(picked);
     if (found) {
       setFileError(null);
@@ -299,7 +299,7 @@ export default function AjouterCoursPage() {
 
         <div className="px-5 pb-6 pt-2">
           <Button type="submit" disabled={!file || !!problem || !name.trim() || saving} aria-busy={saving}>
-            {saving ? t("Création…") : t("Créer le cours")}
+            {saving ? t("Ajout…") : t("Ajouter")}
           </Button>
         </div>
       </form>

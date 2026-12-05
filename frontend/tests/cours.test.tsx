@@ -117,10 +117,10 @@ describe("Mes cours", () => {
 describe("Ajouter un cours", () => {
   const pdf = new File(["contenu"], "structures_de_donnees.pdf", { type: "application/pdf" });
 
-  it("garde « Créer le cours » inactif tant qu'aucun fichier n'est choisi", async () => {
+  it("garde « Ajouter » inactif tant qu'aucun fichier n'est choisi", async () => {
     seed();
     wrap(<AjouterCoursPage />);
-    const create = await screen.findByRole("button", { name: "Créer le cours" });
+    const create = await screen.findByRole("button", { name: "Ajouter" });
     expect(create.hasAttribute("disabled")).toBe(true);
     expect(screen.getByText("Dépose ton fichier de cours")).toBeTruthy();
   });
@@ -139,7 +139,7 @@ describe("Ajouter un cours", () => {
     expect(importProblem({ name: "cours.pdf", size: 500 * 1024 * 1024 })).toBeNull(); // pas de limite de taille
   });
 
-  it("une photo de cours ouvre l'erreur d'import : « Créer le cours » grisé et un autre fichier à choisir", async () => {
+  it("une photo de cours ouvre l'erreur d'import : « Ajouter » grisé et un autre fichier à choisir", async () => {
     seed();
     const user = userEvent.setup({ applyAccept: false });
     wrap(<AjouterCoursPage />);
@@ -148,7 +148,7 @@ describe("Ajouter un cours", () => {
     expect(screen.getByText("scan_cours.png")).toBeTruthy();
     expect(screen.getByText(/Choisis un PDF ou un Word avec du texte/)).toBeTruthy();
     expect(screen.getByText("Formats acceptés : PDF, DOCX, PPTX ou TXT.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Créer le cours" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "Ajouter" }).hasAttribute("disabled")).toBe(true);
     expect(screen.queryByLabelText("Nom du cours")).toBeNull();
     expect(screen.getByRole("button", { name: "Choisir un autre fichier" })).toBeTruthy();
 
@@ -156,7 +156,7 @@ describe("Ajouter un cours", () => {
     await user.upload(screen.getByTestId("fichier"), pdf);
     expect(((await screen.findByLabelText("Nom du cours")) as HTMLInputElement).value).toBe("Structures de donnees");
     expect(screen.queryByText("Impossible de lire ce fichier")).toBeNull();
-    expect(screen.getByRole("button", { name: "Créer le cours" }).hasAttribute("disabled")).toBe(false);
+    expect(screen.getByRole("button", { name: "Ajouter" }).hasAttribute("disabled")).toBe(false);
   });
 
   it("un fichier vide est signalé comme tel", async () => {
@@ -165,7 +165,7 @@ describe("Ajouter un cours", () => {
     wrap(<AjouterCoursPage />);
     await user.upload(await screen.findByTestId("fichier"), new File([], "vide.pdf", { type: "application/pdf" }));
     expect(await screen.findByText("Ce fichier est vide")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Créer le cours" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "Ajouter" }).hasAttribute("disabled")).toBe(true);
   });
 
   it("propose le nom et la catégorie, puis crée le cours", async () => {
@@ -179,7 +179,7 @@ describe("Ajouter un cours", () => {
 
     await user.clear(screen.getByLabelText("Nom du cours"));
     await user.type(screen.getByLabelText("Nom du cours"), "Structures de données");
-    await user.click(screen.getByRole("button", { name: "Créer le cours" }));
+    await user.click(screen.getByRole("button", { name: "Ajouter" }));
 
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/cours?ajoute=1"));
     const saved = JSON.parse(window.localStorage.getItem("plugstudy:demo:courses:demo-honorat") ?? "[]");

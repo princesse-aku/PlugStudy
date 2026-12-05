@@ -80,8 +80,8 @@ export const EN_COURSES: Record<string, string> = {
   "Dépose ton fichier de cours": "Drop your course file",
   "PDF, DOCX, PPT ou TXT": "PDF, DOCX, PPT or TXT",
   "Ajouter un fichier": "Add a file",
-  "Création…": "Creating…",
-  "Créer le cours": "Create course",
+  "Ajout…": "Adding…",
+  "Ajouter": "Add",
   "Une erreur est survenue. Réessaie.": "Something went wrong. Try again.",
 
   // Erreurs d'envoi (lib/api.ts)
