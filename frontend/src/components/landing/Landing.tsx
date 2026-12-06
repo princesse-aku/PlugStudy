@@ -86,10 +86,10 @@ export function Landing() {
               <Dot />
               {t("Ton apprentissage, autrement")}
             </div>
-            <h1 className="mx-auto mb-5 mt-5 max-w-[780px] font-display text-[clamp(32px,7.7vw,44px)] font-bold leading-[1.13] tracking-tight md:text-[clamp(40px,4.3vw,58px)]">
-              {t("Tes cours sont longs ?")}
+            <h1 className="mx-auto mb-5 mt-5 max-w-[820px] text-balance font-display text-[clamp(30px,7.2vw,42px)] font-bold leading-[1.13] tracking-tight md:text-[clamp(38px,4.1vw,54px)]">
+              {t("Beaucoup de cours à apprendre ?")}
               <br />
-              <span className="text-accent">{t("Commence par l’essentiel.")}</span>
+              <span className="text-accent">{t("Commence par les notions essentielles.")}</span>
             </h1>
             <p className="mx-auto mb-6 max-w-[470px] text-sm leading-7 text-muted md:text-[15px]">
               {t("De tes documents éparpillés à un parcours de révision qui te ressemble.")}
