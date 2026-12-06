@@ -61,10 +61,14 @@ describe("Page d'accueil publique", () => {
     expect(screen.queryByText("Bientôt sur PlugStudy")).toBeNull();
   });
 
-  it("propose les offres de la maquette", () => {
+  it("présente le modèle pay as you go : crédits STUDY et 500 offerts à l'inscription", () => {
     wrap(<Landing />);
-    expect(screen.getByText("Formule 500")).toBeTruthy();
-    expect(screen.getAllByText(/1 000 F/).length).toBeGreaterThan(0);
+    expect(screen.getByText("Notre modèle : pay as you go")).toBeTruthy();
+    expect(screen.getByText("L’accès se fait via des crédits STUDY.")).toBeTruthy();
+    expect(screen.getByText("500")).toBeTruthy();
+    expect(screen.getAllByText(/STUDY offerts à l’inscription/).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Formule 500")).toBeNull();
+    expect(screen.queryByText(/mois gratuit/)).toBeNull();
   });
 });
 

@@ -104,7 +104,6 @@ export function Landing() {
                 {t("Explorer la démo")}
               </a>
             </div>
-            <p className="mt-4 text-xs text-muted">{t("1 mois gratuit · Pour lycéens et étudiants")}</p>
 
             <PhoneStage className="mt-8 md:mt-11" />
           </section>
@@ -184,28 +183,19 @@ export function Landing() {
           </section>
 
           <section id="tarifs" aria-labelledby="tarifs-titre" className="scroll-mt-24 py-16 text-center md:py-[88px]">
-            <span className={eyebrow}>{t("Accessible aux étudiants")}</span>
+            <span className={eyebrow}>{t("Notre modèle : pay as you go")}</span>
             <h2 id="tarifs-titre" className={h2}>
-              {t("Commence sans pression.")}
+              {t("Tu paies uniquement")} <em className="not-italic text-accent">{t("ce que tu consommes.")}</em>
             </h2>
-            <p className="mx-auto max-w-[470px] text-[15px] leading-7 text-muted">{t("Un mois gratuit pour découvrir PlugStudy.")}</p>
-            <div className="mt-8 grid gap-4 text-left md:grid-cols-3 md:gap-5">
-              {[
-                { name: t("Découverte"), amount: t("{n} F", { n: 0 }), per: t("/ 1 mois"), cta: t("Essayer gratuitement"), main: false },
-                { name: t("Formule 500"), amount: t("{n} F", { n: 500 }), per: t("/ mois"), cta: t("Commencer"), main: true },
-                { name: t("Formule 1000"), amount: t("{n} F", { n: "1 000" }), per: t("/ mois"), cta: t("Commencer"), main: false },
-              ].map((plan) => (
-                <article key={plan.name} className={`rounded-2xl border p-[25px] ${plan.main ? "border-accent bg-page" : "border-line bg-card"}`}>
-                  <h3 className="text-base font-bold">{plan.name}</h3>
-                  <p className="my-3 whitespace-nowrap font-display text-[28px] font-bold tracking-tight md:text-[30px] lg:text-[34px]">
-                    {plan.amount} <small className="text-sm font-medium tracking-normal text-muted">{plan.per}</small>
-                  </p>
-                  <Link href="/inscription" className={`${plan.main ? primary : secondary} w-full`}>
-                    {plan.cta}
-                  </Link>
-                </article>
-              ))}
-            </div>
+            <p className="mx-auto max-w-[470px] text-[15px] leading-7 text-muted">{t("L’accès se fait via des crédits STUDY.")}</p>
+            <article className="mx-auto mt-8 flex max-w-[460px] flex-col items-center rounded-2xl border border-accent bg-page px-6 py-9 md:mt-11">
+              <p className="m-0 font-display text-[72px] font-bold leading-none tracking-tight text-accent md:text-[88px]">500</p>
+              <p className="mb-6 mt-3 text-base font-semibold">{t("STUDY offerts à l’inscription")}</p>
+              <Link href="/inscription" className={`${primary} w-full sm:w-auto`}>
+                {t("Commencer gratuitement")}
+                <Icon name="arrow" className="h-[18px] w-[18px]" />
+              </Link>
+            </article>
           </section>
         </main>
       </div>
